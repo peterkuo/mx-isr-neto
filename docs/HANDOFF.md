@@ -1,41 +1,46 @@
 # mx-isr-neto 接手紀錄
 
-## 施工前查核與適用條件
+## 專案定位與發布狀態
 
-- 記錄查核日期、規範摘要、上次差異、適用要求及驗收證據。確認主要裝置、必要硬體、公開範圍、行動輸入、高頻手持、實物參考、Siri、多份安裝及啟動設定。
-- 逐項區分不適用、核准特例、暫緩、未驗收。記錄要求編號、原因、核准依據、限制、替代驗收與重新檢討時機。
+- **顯示名稱**：MX ISR & IMSS Net Salary（中文：墨西哥 ISR 與 IMSS 薪資實領）
+- **地區分類**：`(A)` 類硬法規地區限定（`data-region="MX"`，Mexico）
+- **版本狀態**：`v001 · Beta`（`version.js` = `v001`，頁首純文字 `v001 · Beta by TaiOne`）
+- **遠端與發布狀態**：已完成乾淨本機 `git commit`、登記 Local `catalog.mjs` 與釋放鎖；**待 GH 發布員統一建倉、推送、啟用 Pages 與投遞 directory-queue**（依 2026-12-27 單線解耦原則，未執行 `gh repo create` 或 `git push`）。
 
-## 預覽編號
+## 驗收與評審團 2.1 紀錄（2026-12-28）
 
-使用 node tools/prepare-preview.mjs 預先編號並重建離線檔，記錄正式版與本輪預覽號。反覆預覽、提交、重試及發布均沿用本輪號碼。
+- **評審團 2.1 最終分數**：**94 / 100**（第 1 輪 88 分抓出 3 項 P1 → 局部修繕後第 2 輪複驗 **94 / 100**，零 P0/P1，合規底線 R105/R110/R099/R053/R127/R130/R132/R161/R170/R190 全綠）。
+- **自動化硬防線**：
+  - `node tools/prepare-preview.mjs`：產生 `v001` 與同步 `offline.html`。
+  - `node --test tools/verify.mjs`：**20 / 20 PASS**（含 `LAW_META`、`Date.UTC()` `reviewDue` 判定、2025/2026 11 級距 ISR、Subsidio para el Empleo、IMSS 5 分項、25 UMA 上限、Art. 36 LSS、整數分守恆、逆算求解、`R127`、`R190` CSV BOM、18 語 `directory-names.json`、SW 與離線白名單）。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs mx-isr-neto --strict`：**0 error(s), 0 warn(s)**。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs mx-isr-neto`：**8 / 8 gates PASS**。
+- **雙端實機量測（無頭 Edge CDP）**：
+  - 桌機 `1280×800`：`shRatio = 1.00`、`headerHeight = 44px`、無水平溢位、雙欄一屏收盡。
+  - 手機 `390×844`：頂列 `48px`（`≤ 56px`）、計算頁 `shRatio = 1.00`、明細頁 `shRatio = 1.20`（`≤ 1.6`）、`Neto → Bruto` 置頂摘要正確顯示逆算稅前金額、列印 `@media print` 實測 `#lawReviewBanner[hidden]` 維持隱藏。
 
-## 歷史版本
+## 公開清單 18 語系一句話自然簡介草稿（R040）
 
-- 「？」→「歷史版本」按需讀取 history/index.json。先列最近三個較舊版本，可展開全部。開啟另分頁並只傳語言，下載相同的固定 HTML。各版本儲存鍵分開，不替換目前頁面或安裝版本，不快取整套歷史檔。
-- 發布前確認前次遠端提交對應成功發布的版本。tools/publish.mjs 在確認預覽號後以 tools/history.mjs 擷取該提交的 offline.html、版號與原始授權。首版空清單，往後只補缺版。回補前逐版核對推送或部署紀錄、授權及儲存方式。重大風險版列入 tools/blocked-versions.json，移除索引項目和對應檔案並驗證。
+- `en`: Calculate Mexico SAT monthly ISR (11 tiers), UMA-linked Subsidio para el Empleo, and IMSS employee net pay offline.
+- `zh-TW`: 墨西哥專屬薪資試算：支援 2025–2026 SAT 11 級距 ISR、就業補貼與 IMSS 勞工自付額，離線精算實領月薪。
+- `zh-CN`: 墨西哥专属薪资试算：支持 2025–2026 SAT 11 级距 ISR、就业补贴与 IMSS 员工扣款，离线精算实发工资。
+- `ja`: メキシコ SAT 11段階 ISR・雇用補助金・IMSS 従業員負担をオフラインで試算し、手取り給与を算出します。
+- `ko`: 멕시코 SAT 11단계 ISR·고용보조금·IMSS 근로자 부담금을 오프라인으로 계산해 실수령액을 확인하세요.
+- `es`: Calcula en México tu sueldo neto con la tarifa ISR de 11 tramos del SAT, Subsidio al Empleo y cuota obrera IMSS sin conexión.
+- `pt`: Calcule no México o salário líquido com a tabela ISR de 11 faixas do SAT, Subsídio ao Emprego e cota IMSS offline.
+- `fr`: Calculez au Mexique votre salaire net avec le barème ISR à 11 tranches du SAT, la subvention UMA et la cotisation IMSS hors ligne.
+- `de`: Berechnen Sie für Mexiko Nettolohn, 11-stufige SAT-ISR-Tabelle, Beschäftigungszuschuss und IMSS-Arbeitnehmerbeitrag offline.
+- `it`: Calcola in Messico lo stipendio netto con tariffa ISR SAT a 11 scaglioni, sussidio all'impiego e quota IMSS offline.
+- `ru`: Рассчитайте чистую зарплату в Мексике с 11-ступенчатым ISR SAT, субсидией UMA и взносами IMSS офлайн.
+- `tr`: Meksika için 11 kademeli SAT ISR tarifesi, istihdam sübvansiyonu ve IMSS işçi kesintisi ile net maaşı çevrimdışı hesaplayın.
+- `ar`: احسب صافي الراتب في المكسيك وفق جدول ISR ذي 11 شريحة من SAT ودعم التوظيف واشتراكات IMSS دون اتصال.
+- `hi`: मेक्सिको के लिए 11-स्तरीय SAT ISR, रोजगार सब्सिडी और IMSS कर्मचारी कटौती के साथ शुद्ध वेतन ऑफ़लाइन गणना करें।
+- `bn`: মেক্সিকোর জন্য ১১-স্তরের SAT ISR, কর্মসংস্থান ভর্তুকি ও IMSS কর্মী কর্তনসহ নিট বেতন অফলাইনে হিসাব করুন।
+- `id`: Hitung gaji bersih Meksiko dengan tarif ISR 11 tingkat SAT, subsidi kerja UMA, dan iuran IMSS karyawan secara luring.
+- `vi`: Tính lương thực nhận tại Mexico theo biểu thuế ISR 11 bậc của SAT, trợ cấp việc làm và khấu trừ IMSS ngoại tuyến.
+- `th`: คำนวณเงินเดือนสุทธิเม็กซิโกตามตาราง ISR 11 ขั้นของ SAT เงินอุดหนุน UMA และประกันสังคม IMSS แบบออฟไลน์
 
-## 正式站瀏覽統計
+## 後續待辦（摘除 Beta 轉正時）
 
-- 使用 taione 的 GoatCounter，限定正式站 /mx-isr-neto/ 及其 index.html。線上頂層頁面可見時只計一次，僅傳固定路徑、固定標題及隨機防快取值。不載入第三方統計腳本。此設定取代先前統計相關紀錄，搜尋驗證維持原狀。
-- 執行 node --test tools/verify.mjs 檢查私人參數隔離及離線、預覽、其他路徑不計數。發布時另核對正式請求，後台收件須獨立確認。
-
-## 共用測試清單
-
-依 webapp-kit 的 publishing.md 把 mx-isr-neto 登記到所有 App 共用的 webApps.html。測試及發布後刷新該列，確認 Local 和 GitHub Pages 連結及版本。此處記錄是否已同步，私人網路位址只留在本機。
-
-## GitHub 公開目錄與頂端驗收
-
-- 填妥並核對 tools/directory-names.json 的 18 語系當地名稱，繁簡中文均須含中文。記錄各語系顯示與搜尋驗收。發布後記錄自動登錄結果、正式連結、目錄版號與 README 來源連結。只登錄公開網站，清單本身不自列。
-- 記錄重要控制項相對安全區的額外間距、手機和平板直橫向瀏覽器與主畫面頂端清晰度。分開記錄模擬與實機結果。
-
-## 專案狀態
-
-- 依 design.md 記錄螢幕鍵盤遮擋與捲動的實機結果、模擬結果及待測項目。以電腦和實體鍵盤為主時，記錄另行確認的行動輸入範圍。
-
-- 擬真工具記錄參考來源、機型與使用場景，分開記錄實物行為、經確認的數位延伸、調整原因及待討論事項。
-
-- 初始狀態為本機計數器示範。接下來實作真正的產品、各語系、正式圖示、功能測試與公開說明。
-- 執行指令見 README.md。主畫面圖示由 tools/icons.mjs 首次產生，後續切勿覆蓋自訂圖示。offline.html 由建置工具產生，須與來源一起提交。
-- GitHub 擁有者、可見性、Pages 網址、英文 About、SEO、網站地圖、GoatCounter、Google 驗證均待該產品確認。不要沿用其他網站的帳號、憑證或驗證碼。
-- 記錄使用者決策、共用規則變更、已執行的自動測試、模擬、實機驗證與待辦。依已確認的裝置與功能範圍驗收 iOS、iPadOS、Android、桌面、主畫面啟動、單檔下載及斷網重開。
-- 分別記錄瀏覽器每次開啟自動查版、獨立安裝版問號手動更新、快取隔離、單檔不更新、離線、失敗回復和各語系說明的驗收結果。不可在使用中強制重載。
+- 補齊 `locales.js` 全部 18 語系 UI 文案（目前依 `(A)` 類 Beta 豁免雙語 `[es, en]`）。
+- 每年 12 月底／1 月底追蹤 SAT Anexo 8 RMF、INEGI UMA（2 月生效）與 CONASAMI SMG 公告並更新 `calc.js` `YEAR_PARAMS` 與 `LAW_META.reviewDue`。

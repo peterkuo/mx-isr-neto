@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-region="MX">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="mx-isr-neto — a simple offline counter for phones, tablets and desktops.">
+  <meta name="description" content="Mexico SAT monthly ISR 11-tier progressive tariff (1.92%–35%), Subsidio para el Empleo (UMA-linked), and IMSS employee quota net paycheck calculator. 100% local and offline.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="mx-isr-neto">
-  <meta property="og:description" content="mx-isr-neto — a simple offline counter for phones, tablets and desktops.">
-  <title>mx-isr-neto</title>
+  <meta property="og:title" content="MX ISR &amp; IMSS Net Salary">
+  <meta property="og:description" content="Calculate Mexico SAT ISR (11 tiers), Subsidio para el Empleo, and IMSS employee quotas offline.">
+  <title>MX ISR &amp; IMSS Net Salary</title>
   <!-- web:head -->
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,22 +25,247 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">mx-isr-neto</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main data-region="MX">
+    <header class="app-header">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">MX ISR &amp; IMSS Net Salary</strong>
+          <span class="region-badge" data-text="regionBadge">MX Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="banner-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <span data-text="lawReviewBanner">Notice: The annual tax review date has passed. Verify current SAT ISR, INEGI UMA, and CONASAMI tables before filing.</span>
+    </div>
+
+    <div class="print-header">
+      <strong id="printTitle">MX ISR &amp; IMSS Net Salary</strong>
+      <span data-text="printSubtitle">Mexico Payroll Estimate (SAT ISR · Subsidio · IMSS Cuota Obrera)</span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-tab="calc" data-text="tabCalc">Calculator</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-tab="breakdown" data-text="tabBreakdown">ISR &amp; IMSS</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panelTable" data-tab="table" data-text="tabTable">11-Tier SAT</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active">
+        <div class="card mobile-summary" aria-live="polite">
+          <div class="ms-top">
+            <span id="compactLabel" class="label" data-text="compactNetLabel">Estimated Net Pay</span>
+            <span id="compactPeriodPill" class="status-pill" dir="ltr">Monthly · 2026</span>
+          </div>
+          <div class="ms-row">
+            <output id="compactOutput" class="num" dir="ltr">$0.00</output>
+            <span id="compactMeta" class="muted num" dir="ltr"></span>
+          </div>
+        </div>
+
+        <div class="card controls-card">
+          <div class="top-controls-grid">
+            <div class="field">
+              <span class="label" data-text="dirLabel">Direction</span>
+              <div class="seg-row two-cols" role="group">
+                <button type="button" class="seg-btn" data-dir="grossToNet" aria-pressed="true" data-text="dirGrossToNet">Gross → Net</button>
+                <button type="button" class="seg-btn" data-dir="netToGross" aria-pressed="false" data-text="dirNetToGross">Net → Gross</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" data-text="yearLabel">Tax Year</span>
+              <div class="seg-row two-cols" role="group">
+                <button type="button" class="seg-btn" data-year="2026" aria-pressed="true">2026</button>
+                <button type="button" class="seg-btn" data-year="2025" aria-pressed="false">2025</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="periodLabel">Pay Period</span>
+            <div class="seg-row three-cols" role="group">
+              <button type="button" class="seg-btn" data-period="monthly" aria-pressed="true" data-text="periodMonthly">Monthly</button>
+              <button type="button" class="seg-btn" data-period="quincenal" aria-pressed="false" data-text="periodQuincenal">Biweekly (15d)</button>
+              <button type="button" class="seg-btn" data-period="semanal" aria-pressed="false" data-text="periodSemanal">Weekly (7d)</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="amountInput" id="amountLabel" class="label" data-text="amountLabelGross">Gross Salary (MXN)</label>
+            <div class="stepper">
+              <button id="amountDown" type="button" aria-label="-1000">−$1k</button>
+              <input id="amountInput" type="number" inputmode="decimal" size="1" min="0" max="100000000" step="100" value="15000.00" dir="ltr">
+              <button id="amountUp" type="button" aria-label="+1000">+$1k</button>
+            </div>
+            <div class="preset-row" role="group" aria-label="Quick salary presets">
+              <button type="button" class="preset-btn" data-preset="10000">$10k</button>
+              <button type="button" class="preset-btn" data-preset="15000">$15k</button>
+              <button type="button" class="preset-btn" data-preset="25000">$25k</button>
+              <button type="button" class="preset-btn" data-preset="45000">$45k</button>
+              <button type="button" class="preset-btn" data-preset="80000">$80k</button>
+            </div>
+          </div>
+
+          <details id="imssDetails" class="options-details">
+            <summary data-text="imssParamsSummary">IMSS SBC &amp; Zone Options (LFT / LSS)</summary>
+            <div class="options-body">
+              <div class="field">
+                <span class="label" data-text="zoneLabel">Minimum Wage Zone</span>
+                <div class="seg-row two-cols" role="group">
+                  <button id="zoneGeneralBtn" type="button" class="seg-btn" data-zone="general" aria-pressed="true">General</button>
+                  <button id="zoneZlfnBtn" type="button" class="seg-btn" data-zone="zlfn" aria-pressed="false">Frontera Norte</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="factorSelect" class="label" data-text="factorLabel">Integration Factor (SBC)</label>
+                <select id="factorSelect">
+                  <option value="10493" data-text="factorY1">Year 1 · 1.0493 (LFT min)</option>
+                  <option value="10507" data-text="factorY2">Year 2 · 1.0507</option>
+                  <option value="10521" data-text="factorY3">Year 3 · 1.0521</option>
+                  <option value="10548" data-text="factorY5">Year 5 · 1.0548</option>
+                  <option value="10000" data-text="factorNone">No factor · 1.0000</option>
+                </select>
+              </div>
+              <button id="art36ToggleBtn" type="button" class="check-toggle" aria-pressed="true">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="art36Toggle">Apply Art. 36 LSS exemption at ≤ 1 SMG</span>
+              </button>
+            </div>
+          </details>
+
+          <div class="action-row">
+            <button id="copySummary" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-text="exportCsv">CSV</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printSheet">Print A4</span>
+            </button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="right-col">
+        <div class="desktop-subtabs" role="tablist" aria-label="Result views">
+          <button type="button" role="tab" aria-selected="true" data-right-tab="breakdown" data-text="tabBreakdown">ISR &amp; IMSS</button>
+          <button type="button" role="tab" aria-selected="false" data-right-tab="table" data-text="tabTable">11-Tier SAT</button>
+        </div>
+
+        <section id="panelBreakdown" class="panel is-active">
+          <div class="card hero-card" aria-live="polite">
+            <div class="hero-head">
+              <span id="heroLabel" class="label">Net Take-Home Pay</span>
+              <span id="statusPill" class="status-pill" dir="ltr">Monthly · 2026</span>
+            </div>
+            <div class="hero-metric">
+              <output id="heroOutput" class="num" dir="ltr">$0.00</output>
+            </div>
+            <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+            <div class="share-bar" aria-hidden="true">
+              <div id="barNet" class="bar-seg bar-net"></div>
+              <div id="barIsr" class="bar-seg bar-isr"></div>
+              <div id="barImss" class="bar-seg bar-imss"></div>
+            </div>
+
+            <div class="breakdown-grid">
+              <div class="bd-cell">
+                <span data-text="bdGross">Gross Salary</span>
+                <strong id="bdGrossVal" class="num" dir="ltr">$0.00</strong>
+              </div>
+              <div class="bd-cell">
+                <span data-text="bdIsrNet">ISR Retained</span>
+                <strong id="bdIsrVal" class="num isr-text" dir="ltr">$0.00</strong>
+              </div>
+              <div class="bd-cell">
+                <span data-text="bdImss">IMSS Employee</span>
+                <strong id="bdImssVal" class="num imss-text" dir="ltr">$0.00</strong>
+              </div>
+              <div class="bd-cell">
+                <span data-text="bdNet">Net Pay</span>
+                <strong id="bdNetVal" class="num accent-text" dir="ltr">$0.00</strong>
+              </div>
+            </div>
+
+            <div class="badges-row">
+              <span id="subsidioPill" class="info-pill"></span>
+              <span id="imssFlagPill" class="info-pill" hidden></span>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <div class="card detail-card">
+              <h2 class="detail-title" data-text="isrFormulaHeading">SAT ISR &amp; Subsidio</h2>
+              <dl class="kv-list">
+                <div><dt data-text="rowIsrTier">Active Bracket</dt><dd id="valIsrTier" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowLowerLimit">Lower Limit</dt><dd id="valLowerLimit" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowExcess">Excess × Rate</dt><dd id="valExcess" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowFixedQuota">Fixed Quota</dt><dd id="valFixedQuota" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowIsrGross">ISR before Subsidio</dt><dd id="valIsrGross" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowSubsidio">Subsidio para el Empleo</dt><dd id="valSubsidio" class="num accent-text" dir="ltr"></dd></div>
+                <div class="kv-total"><dt data-text="rowIsrFinal">ISR Retained</dt><dd id="valIsrFinal" class="num" dir="ltr"></dd></div>
+              </dl>
+            </div>
+
+            <div class="card detail-card">
+              <h2 class="detail-title" data-text="imssHeading">IMSS Employee Quota (Cuota Obrera)</h2>
+              <dl class="kv-list">
+                <div><dt data-text="rowSbcDaily">Daily SBC (Cap 25 UMA)</dt><dd id="valSbcDaily" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowEymExc">EyM &gt; 3 UMA (0.40%)</dt><dd id="valEymExc" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowEymDin">Cash Benefits (0.25%)</dt><dd id="valEymDin" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowGmp">Retiree Medical (0.375%)</dt><dd id="valGmp" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowIv">Disability &amp; Life (0.625%)</dt><dd id="valIv" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowRcv">Severance &amp; Old Age (1.125%)</dt><dd id="valRcv" class="num" dir="ltr"></dd></div>
+                <div class="kv-total"><dt data-text="rowImssTotal">Total IMSS Employee</dt><dd id="valImssTotal" class="num" dir="ltr"></dd></div>
+              </dl>
+            </div>
+          </div>
+
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </section>
+
+        <section id="panelTable" class="panel">
+          <div class="card table-card">
+            <div class="table-head">
+              <h2 class="detail-title" data-text="tableTitle">SAT 11-Tier Progressive ISR Table</h2>
+              <span id="tableSub" class="muted num"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="isr-table">
+                <thead>
+                  <tr>
+                    <th data-text="thTier">#</th>
+                    <th data-text="thLower">Lower</th>
+                    <th data-text="thUpper">Upper</th>
+                    <th data-text="thFixed">Fixed</th>
+                    <th data-text="thRate">Rate</th>
+                  </tr>
+                </thead>
+                <tbody id="isrTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
+
   <dialog aria-labelledby="guide">
     <form method="dialog">
-      <h2 id="guide" data-text="help">Help</h2>
+      <h2 id="guide" data-text="help">Help &amp; MX Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
     <div class="lang-row">
@@ -47,6 +273,19 @@
       <select id="language" aria-label="Language"></select>
     </div>
     <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Mexico 2025–2026 Legal Basis</h3>
+      <p data-text="rulesIsrNote"></p>
+      <p data-text="rulesSubsidioNote"></p>
+      <p data-text="rulesImssNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>
@@ -68,6 +307,7 @@
     <h3>Android</h3>
     <p data-text="installAndroid"></p>
     <!-- /web:install -->
+
     <footer>
       <p data-text="author"></p>
       <div class="footer-links">
@@ -77,6 +317,10 @@
       </div>
     </footer>
   </dialog>
-  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
 </body>
 </html>

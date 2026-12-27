@@ -9,6 +9,7 @@ import { isAllowedPreviewFile } from './preview.mjs';
 import { validateDirectoryNames } from './directory-names.mjs';
 
 const { messages, detectLanguage } = createRequire(import.meta.url)('../locales.js');
+const calc = createRequire(import.meta.url)('../calc.js');
 const read = file => readFileSync(file,'utf8').replaceAll('\r\n','\n');
 
 test('manual update instructions require a visible update control', () => {
@@ -19,17 +20,91 @@ test('manual update instructions require a visible update control', () => {
   assert.doesNotMatch(read('offline.html'), /data-text="(?:updates|browserUpdates|downloadHelp)"/);
 });
 
-test('18 languages, complete labels and primary language fallback', () => {
-  assert.equal(Object.keys(messages).length,18);
+test('(A)-class MX-only es + en languages, R127 header rule, and primary language fallback', () => {
+  assert.deepEqual(Object.keys(messages).sort(), ['en', 'es']);
   for (const [lang, t] of Object.entries(messages)) {
-    assert.equal(detectLanguage([lang]),lang);
-    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(),lang+' '+field);
-    for (const [,field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field],field);
+    assert.equal(detectLanguage([lang]), lang);
+    for (const field of Object.keys(messages.en)) assert.ok(t[field]?.trim(), lang + ' ' + field);
+    for (const [, field] of read('index.html').matchAll(/data-text="([^"]+)"/g)) assert.ok(t[field], lang + ' ' + field);
   }
-  assert.equal(detectLanguage(['pl-PL','pt-BR']),'en');
-  assert.equal(detectLanguage(['zh-Hant-CN']),'zh-TW');
-  assert.equal(detectLanguage(['zh-Hans-HK']),'zh-CN');
-  assert.equal(detectLanguage([], 'fr-CA'),'fr');
+  assert.equal(detectLanguage(['es-MX', 'en-US']), 'es');
+  assert.equal(detectLanguage(['en-GB', 'es']), 'en');
+  assert.equal(detectLanguage(['pl-PL', 'es']), 'en');
+  assert.equal(detectLanguage(['zh-TW', 'es']), 'en');
+  assert.equal(detectLanguage([], 'es-MX'), 'es');
+  const page = read('index.html');
+  assert.match(page, /data-region="MX"/);
+  assert.doesNotMatch(page.match(/<header\b[\s\S]*?<\/header>/i)?.[0] || '', /id="language"/);
+  assert.match(page, /<dialog\b[^>]*aria-labelledby="guide"[\s\S]*?id="language"[\s\S]*?<\/dialog>/);
+});
+
+test('LAW_META, Date.UTC reviewDue check, 11-tier ISR, Subsidio, IMSS 5-branch & centavo conservation', () => {
+  assert.equal(calc.LAW_META.region, 'MX');
+  assert.equal(calc.LAW_META.taxYear, '2025-2026');
+  assert.match(calc.LAW_META.effectiveFrom, /^\d{4}-\d{2}-\d{2}$/);
+  assert.match(calc.LAW_META.reviewDue, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(calc.LAW_META.authority && calc.LAW_META.officialUrl.startsWith('https://'));
+
+  assert.equal(calc.isLawReviewOverdue(new Date(Date.UTC(2026, 11, 28))), false);
+  assert.equal(calc.isLawReviewOverdue(new Date(Date.UTC(2027, 0, 1))), false);
+  assert.equal(calc.isLawReviewOverdue(new Date(Date.UTC(2027, 0, 2))), true);
+
+  // Zero boundary
+  const zero = calc.calculateGrossToNet(0, { taxYear: '2026', period: 'monthly' });
+  assert.equal(zero.netCents, 0);
+  assert.equal(zero.isrNetCents, 0);
+  assert.equal(zero.imss.totalCents, 0);
+
+  // 2026 $15,000.00 MXN monthly sample (Tier 5: 17.92%, above $11,492.66 subsidio cap)
+  const r15k = calc.calculateGrossToNet(1_500_000, { taxYear: '2026', period: 'monthly', zone: 'general', integrationBps: 10493 });
+  assert.equal(r15k.isrTier.tier, 5);
+  assert.equal(r15k.subsidioEligible, false);
+  assert.equal(r15k.subsidioAppliedCents, 0);
+  assert.equal(r15k.isMinWageExempt, false);
+  assert.equal(r15k.imss.eymExcedenteCents + r15k.imss.eymDineroCents + r15k.imss.gmpCents + r15k.imss.ivCents + r15k.imss.rcvCents, r15k.imss.totalCents);
+  assert.equal(r15k.netCents + r15k.isrNetCents + r15k.imss.totalCents, r15k.grossCents);
+
+  // 2026 $10,000.00 MXN monthly (Tier 3, eligible for $535.65 Subsidio para el Empleo, > 1 SMG)
+  const r10k = calc.calculateGrossToNet(1_000_000, { taxYear: '2026', period: 'monthly' });
+  assert.equal(r10k.isrTier.tier, 3);
+  assert.equal(r10k.subsidioEligible, true);
+  assert.equal(r10k.subsidioAppliedCents, 53565);
+  assert.equal(r10k.isrNetCents, r10k.isrGrossCents - 53565);
+  assert.equal(r10k.netCents + r10k.isrNetCents + r10k.imss.totalCents, r10k.grossCents);
+
+  // Art. 36 LSS minimum wage exemption (2026 General SMG = $315.04/day * 30.4 = $9,577.22/mo)
+  const rSmg = calc.calculateGrossToNet(957_700, { taxYear: '2026', period: 'monthly', zone: 'general', exemptArt36: true });
+  assert.equal(rSmg.isMinWageExempt, true);
+  assert.equal(rSmg.imss.totalCents, 0);
+  assert.equal(rSmg.netCents + rSmg.isrNetCents, rSmg.grossCents);
+
+  // 25 UMA cap + top tier 11 (35%)
+  const rTop = calc.calculateGrossToNet(60_000_000, { taxYear: '2026', period: 'monthly' });
+  assert.equal(rTop.isrTier.tier, 11);
+  assert.equal(rTop.sbcCapped, true);
+  assert.equal(rTop.sbcDailyCents, 25 * 11731);
+  assert.equal(rTop.netCents + rTop.isrNetCents + rTop.imss.totalCents, rTop.grossCents);
+
+  // 2025 table + quincenal + semanal conservation
+  for (const period of ['monthly', 'quincenal', 'semanal']) {
+    for (const taxYear of ['2025', '2026']) {
+      const res = calc.calculateGrossToNet(1_850_000, { taxYear, period });
+      assert.equal(res.netCents + res.isrNetCents + res.imss.totalCents, res.grossCents, `${taxYear} ${period}`);
+    }
+  }
+
+  // Reverse net -> gross solver
+  const rev = calc.calculateNetToGross(2_000_000, { taxYear: '2026', period: 'monthly' });
+  assert.ok(Math.abs(rev.netCents - 2_000_000) <= 1, 'Net->Gross within 1 centavo');
+  assert.equal(rev.netCents + rev.isrNetCents + rev.imss.totalCents, rev.grossCents);
+
+  // CSV BOM & formula injection neutralization (R190)
+  assert.equal(calc.sanitizeCsvCell('=SUM(A1)'), "'=SUM(A1)");
+  assert.equal(calc.sanitizeCsvCell('+100'), "'+100");
+  assert.equal(calc.sanitizeCsvCell('-535.65'), "'-535.65");
+  assert.equal(calc.sanitizeCsvCell('@cmd'), "'@cmd");
+  const csv = calc.buildPayrollCsv(r15k);
+  assert.ok(csv.startsWith('\uFEFF'));
 });
 
 test('one portable file with same version and full license', () => {
@@ -107,9 +182,7 @@ test('Help distinguishes browser and installed updates from fixed offline files'
     assert.ok(t.updates.includes(t.checkUpdate) && t.downloadHelp.includes('HTML'));
     assert.ok(t.updates && t.browserUpdates && t.updates !== t.browserUpdates && t.fixedVersion.includes('HTML'));
   }
-  assert.equal(messages['zh-TW'].checkUpdate,'檢查更新並安裝');
   assert.match(page, /<dialog\b(?:(?!<\/dialog>)[\s\S])*id="update"/);
-  assert.match(messages['zh-TW'].fixedVersion, /即使連網也不會自動更新/);
 });
 
 test('a download keeps the blank HTML for the displayed release', async () => {
@@ -200,13 +273,11 @@ test('reserve extra space below the top inset', () => {
   assert.match(css, /--top-gap:\s*[1-9]\d*px/);
 });
 
-test('localized public directory names', t => {
+test('localized public directory names cover all 18 languages', () => {
   const names = JSON.parse(read('tools/directory-names.json'));
-  assert.deepEqual(Object.keys(names).sort(), Object.keys(messages).sort());
-  if (Object.values(names).every(name => name === '')) {
-    return t.skip('Starter only. Fill all 18 names in tools/directory-names.json before publishing.');
-  }
-  validateDirectoryNames(names);
+  assert.deepEqual(Object.keys(names).sort(),
+    'en zh-TW zh-CN ja ko es pt fr de it ru tr ar hi bn id vi th'.split(' ').sort());
+  validateDirectoryNames(names, 'mx-isr-neto');
 });
 
 test('browser launches advance independently from installed windows, including offline retries',async()=>{

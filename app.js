@@ -2,41 +2,119 @@
 
 const el = id => document.getElementById(id);
 const storageKey = 'mx-isr-neto.language';
+const stateKey = 'mx-isr-neto.state.v1';
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  direction: 'grossToNet',
+  period: 'monthly',
+  taxYear: '2026',
+  zone: 'general',
+  amountCents: 1_500_000, // $15,000.00 MXN real sample
+  integrationBps: 10493,
+  exemptArt36: true
+});
+
+let state = loadState();
+let activeMobileTab = 'calc';
+let activeRightTab = 'breakdown';
+let lastUndoSnapshot = null;
 let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
-  if (!toast) return;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
   clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
   if (typeof toast.showPopover === 'function') {
     try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
     try { toast.showPopover(); } catch {}
   }
   toast.classList.add('show');
   toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
     if (typeof toast.hidePopover === 'function') {
       try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
     }
   }, durationMs);
 }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
 try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
 el('version').textContent = RELEASE;
 language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function periodLabelText(period, t) {
+  if (period === 'quincenal') return t.periodQuincenal;
+  if (period === 'semanal') return t.periodSemanal;
+  return t.periodMonthly;
+}
+
+function periodPillText(period, taxYear, t) {
+  const tpl = period === 'quincenal'
+    ? t.pillPeriodQuincenal
+    : period === 'semanal'
+      ? t.pillPeriodSemanal
+      : t.pillPeriodMonthly;
+  return tpl.replace('{year}', taxYear);
+}
 
 function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
+  const code = currentLang();
   const t = messages[code];
   document.documentElement.lang = code;
-  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  el('printTitle').textContent = t.appTitle;
   language.options[0].textContent = t.auto;
   language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
   const moreApps = el('moreApps');
   if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
   const fb = el('feedback');
@@ -45,7 +123,9 @@ function translate() {
     const params = new URLSearchParams({ app: 'mx-isr-neto', v: ver, lang: code });
     fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
   }
+  render();
 }
+
 language.onchange = () => {
   choice = matchLanguage(language.value);
   try {
@@ -55,17 +135,42 @@ language.onchange = () => {
   if (location.protocol !== 'file:') {
     const url = new URL(location.href);
     url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+    history.replaceState(null, '', url);
   }
   translate();
 };
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
 el('help').onclick = () => dialog.showModal();
+
+async function copyTextWithFallback(text, okMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : failMsg);
+  } catch {
+    showToast(failMsg);
+  }
+}
+
 const shareBtn = el('share');
 if (shareBtn) {
-  // For result/interactive apps, move #share to the main page and include a readable summary (R053/R102).
   shareBtn.onclick = async () => {
-    const code = choice || detectLanguage(navigator.languages, navigator.language);
+    const code = currentLang();
     const t = messages[code];
     const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
     const title = document.title;
@@ -78,34 +183,353 @@ if (shareBtn) {
         if (err && err.name === 'AbortError') return;
       }
     }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
+    await copyTextWithFallback(summary, t.shareCopied, t.shareFailed);
   };
 }
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+function syncTabs() {
+  const isDesktop = window.matchMedia('(min-width: 920px)').matches;
+  for (const btn of document.querySelectorAll('[data-tab]')) {
+    btn.setAttribute('aria-selected', String(btn.dataset.tab === activeMobileTab));
+  }
+  for (const btn of document.querySelectorAll('[data-right-tab]')) {
+    btn.setAttribute('aria-selected', String(btn.dataset.rightTab === activeRightTab));
+  }
+  if (isDesktop) {
+    el('panelCalc').classList.add('is-active');
+    el('panelBreakdown').classList.toggle('is-active', activeRightTab === 'breakdown');
+    el('panelTable').classList.toggle('is-active', activeRightTab === 'table');
+  } else {
+    el('panelCalc').classList.toggle('is-active', activeMobileTab === 'calc');
+    el('panelBreakdown').classList.toggle('is-active', activeMobileTab === 'breakdown');
+    el('panelTable').classList.toggle('is-active', activeMobileTab === 'table');
+  }
+}
+
+function renderIsrTable(res, t) {
+  const tbody = el('isrTableBody');
+  const activeTier = res.isrTier.tier;
+  const rows = [];
+  for (const row of res.table) {
+    const tr = document.createElement('tr');
+    if (row.tier === activeTier) tr.className = 'is-active';
+    const c1 = document.createElement('td');
+    c1.textContent = String(row.tier);
+    const c2 = document.createElement('td');
+    c2.textContent = formatMxn(row.lower);
+    const c3 = document.createElement('td');
+    c3.textContent = row.upper === Infinity ? t.thUpward : formatMxn(row.upper);
+    const c4 = document.createElement('td');
+    c4.textContent = formatMxn(row.fixed);
+    const c5 = document.createElement('td');
+    c5.textContent = (row.rateBps / 100).toFixed(2) + '%';
+    tr.append(c1, c2, c3, c4, c5);
+    rows.push(tr);
+  }
+  tbody.replaceChildren(...rows);
+  el('tableSub').textContent = t.tableSub
+    .replace('{year}', res.config.taxYear)
+    .replace('{period}', periodLabelText(res.config.period, t));
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluatePayroll(state);
+  state = res.config;
+
+  // Law review overdue yellow banner (R130)
+  el('lawReviewBanner').hidden = !isLawReviewOverdue(new Date());
+
+  // Button pressed states
+  for (const btn of document.querySelectorAll('[data-dir]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.dir === state.direction));
+  }
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.year === state.taxYear));
+  }
+  for (const btn of document.querySelectorAll('[data-period]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.period === state.period));
+  }
+  for (const btn of document.querySelectorAll('[data-zone]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.zone === state.zone));
+  }
+
+  const yrParams = YEAR_PARAMS[state.taxYear];
+  el('zoneGeneralBtn').textContent = t.zoneGeneral.replace('{smg}', formatMxn(yrParams.smgDailyCents));
+  el('zoneZlfnBtn').textContent = t.zoneZlfn.replace('{smg}', formatMxn(yrParams.smgZlfnDailyCents));
+  el('factorSelect').value = String(state.integrationBps);
+  el('art36ToggleBtn').setAttribute('aria-pressed', String(state.exemptArt36));
+
+  el('amountLabel').textContent = state.direction === 'netToGross' ? t.amountLabelNet : t.amountLabelGross;
+  const amountInput = el('amountInput');
+  if (document.activeElement !== amountInput) {
+    amountInput.value = centsToMxn(state.amountCents).toFixed(2);
+  }
+
+  const pillStr = periodPillText(state.period, state.taxYear, t);
+  el('statusPill').textContent = pillStr;
+  el('compactPeriodPill').textContent = pillStr;
+
+  const isReverse = state.direction === 'netToGross';
+  const mainLabel = isReverse ? t.heroNetToGross : t.heroGrossToNet;
+  const mainValue = formatMxn(isReverse ? res.grossCents : res.netCents);
+  el('heroLabel').textContent = mainLabel;
+  el('heroOutput').textContent = mainValue;
+  el('compactLabel').textContent = isReverse ? t.heroNetToGross : t.compactNetLabel;
+  el('compactOutput').textContent = mainValue;
+  el('compactMeta').textContent = t.compactMeta
+    .replace('{isr}', formatMxn(res.isrNetCents))
+    .replace('{imss}', formatMxn(res.imss.totalCents));
+
+  const rateStr = res.effectiveTaxRatePct.toFixed(1);
+  if (isReverse) {
+    el('heroSub').textContent = t.heroSubNet
+      .replace('{target}', formatMxn(res.targetNetCents ?? state.amountCents))
+      .replace('{ded}', formatMxn(res.totalDeductionsCents))
+      .replace('{rate}', rateStr);
+  } else {
+    el('heroSub').textContent = t.heroSubGross
+      .replace('{gross}', formatMxn(res.grossCents))
+      .replace('{ded}', formatMxn(res.totalDeductionsCents))
+      .replace('{rate}', rateStr);
+  }
+
+  // Proportional bar
+  const totalG = res.grossCents > 0 ? res.grossCents : 1;
+  const netPct = res.grossCents > 0 ? Math.max(0, (res.netCents / totalG) * 100) : 100;
+  const isrPct = res.grossCents > 0 ? (res.isrNetCents / totalG) * 100 : 0;
+  const imssPct = res.grossCents > 0 ? (res.imss.totalCents / totalG) * 100 : 0;
+  el('barNet').style.width = netPct.toFixed(2) + '%';
+  el('barIsr').style.width = isrPct.toFixed(2) + '%';
+  el('barImss').style.width = imssPct.toFixed(2) + '%';
+
+  el('bdGrossVal').textContent = formatMxn(res.grossCents);
+  el('bdIsrVal').textContent = formatMxn(res.isrNetCents);
+  el('bdImssVal').textContent = formatMxn(res.imss.totalCents);
+  el('bdNetVal').textContent = formatMxn(res.netCents);
+
+  // Badges
+  const subPill = el('subsidioPill');
+  if (res.subsidioEligible) {
+    subPill.textContent = t.subsidioBadgeApplied.replace('{sub}', formatMxn(res.subsidioAppliedCents));
+    subPill.classList.add('is-accent');
+  } else {
+    subPill.textContent = t.subsidioBadgeOver.replace('{cap}', formatMxn(yrParams.subsidioCapMonthlyCents));
+    subPill.classList.remove('is-accent');
+  }
+
+  const flagPill = el('imssFlagPill');
+  if (res.isMinWageExempt) {
+    flagPill.textContent = t.art36Badge;
+    flagPill.classList.add('is-accent');
+    flagPill.hidden = false;
+  } else if (res.sbcCapped) {
+    flagPill.textContent = t.sbcCapBadge.replace('{cap}', formatMxn(res.sbcCapDailyCents));
+    flagPill.classList.remove('is-accent');
+    flagPill.hidden = false;
+  } else {
+    flagPill.hidden = true;
+  }
+
+  // Detail key-values
+  el('valIsrTier').textContent = `#${res.isrTier.tier} (${(res.isrTier.rateBps / 100).toFixed(2)}%)`;
+  el('valLowerLimit').textContent = formatMxn(res.isrTier.lower);
+  el('valExcess').textContent = `${formatMxn(res.isrTier.excess)} → ${formatMxn(res.isrTier.marginalTax)}`;
+  el('valFixedQuota').textContent = formatMxn(res.isrTier.fixed);
+  el('valIsrGross').textContent = formatMxn(res.isrGrossCents);
+  el('valSubsidio').textContent = '−' + formatMxn(res.subsidioAppliedCents);
+  el('valIsrFinal').textContent = formatMxn(res.isrNetCents);
+
+  el('valSbcDaily').textContent = formatMxn(res.sbcDailyCents);
+  el('valEymExc').textContent = formatMxn(res.imss.eymExcedenteCents);
+  el('valEymDin').textContent = formatMxn(res.imss.eymDineroCents);
+  el('valGmp').textContent = formatMxn(res.imss.gmpCents);
+  el('valIv').textContent = formatMxn(res.imss.ivCents);
+  el('valRcv').textContent = formatMxn(res.imss.rcvCents);
+  el('valImssTotal').textContent = formatMxn(res.imss.totalCents);
+
+  renderIsrTable(res, t);
+  syncTabs();
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-tab]')) {
+  btn.onclick = () => {
+    activeMobileTab = btn.dataset.tab;
+    syncTabs();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-right-tab]')) {
+  btn.onclick = () => {
+    activeRightTab = btn.dataset.rightTab;
+    syncTabs();
+  };
+}
+
+window.addEventListener('resize', syncTabs);
+
+for (const btn of document.querySelectorAll('[data-dir]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, direction: btn.dataset.dir });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, taxYear: btn.dataset.year });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-period]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, period: btn.dataset.period });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-zone]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, zone: btn.dataset.zone });
+    saveState();
+    render();
+  };
+}
+
+el('factorSelect').onchange = () => {
+  state = normalizeConfig({ ...state, integrationBps: Number(el('factorSelect').value) });
+  saveState();
+  render();
+};
+
+el('art36ToggleBtn').onclick = () => {
+  state = normalizeConfig({ ...state, exemptArt36: !state.exemptArt36 });
+  saveState();
+  render();
+};
+
+function updateAmountCents(nextCents) {
+  state = normalizeConfig({ ...state, amountCents: nextCents });
+  saveState();
+  render();
+}
+
+el('amountDown').onclick = () => updateAmountCents(Math.max(0, state.amountCents - 100_000));
+el('amountUp').onclick = () => updateAmountCents(state.amountCents + 100_000);
+
+el('amountInput').oninput = () => {
+  const raw = el('amountInput').value.trim();
+  if (raw === '') {
+    updateAmountCents(0);
+    return;
+  }
+  const v = Number(raw);
+  if (Number.isFinite(v) && v >= 0) {
+    updateAmountCents(mxnToCents(v, state.amountCents));
+  }
+};
+
+el('amountInput').onblur = () => {
+  el('amountInput').value = centsToMxn(state.amountCents).toFixed(2);
+};
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => updateAmountCents(mxnToCents(Number(btn.dataset.preset), 1_500_000));
+}
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluatePayroll(state);
+  const text = t.summaryTemplate
+    .replace('{year}', res.config.taxYear)
+    .replace('{period}', periodLabelText(res.config.period, t))
+    .replace('{gross}', formatMxn(res.grossCents))
+    .replace('{isrNet}', formatMxn(res.isrNetCents))
+    .replace('{sub}', formatMxn(res.subsidioAppliedCents))
+    .replace('{imss}', formatMxn(res.imss.totalCents))
+    .replace('{net}', formatMxn(res.netCents))
+    .replace('{rate}', res.effectiveTaxRatePct.toFixed(1));
+  await copyTextWithFallback(text, t.copied, t.copyFallback);
+};
+
+el('exportCsvBtn').onclick = () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluatePayroll(state);
+  const csv = buildPayrollCsv(res, {
+    gross: t.bdGross,
+    isrGross: t.rowIsrGross,
+    subsidio: t.rowSubsidio,
+    isrNet: t.rowIsrFinal,
+    imssEymExc: t.rowEymExc,
+    imssEymDin: t.rowEymDin,
+    imssGmp: t.rowGmp,
+    imssIv: t.rowIv,
+    imssRcv: t.rowRcv,
+    imssTotal: t.rowImssTotal,
+    net: t.bdNet
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', `mx-isr-neto-${res.config.taxYear}-${res.config.period}.csv`);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t.csvExported);
+};
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();

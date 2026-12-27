@@ -1,32 +1,39 @@
-# mx-isr-neto
+# MX ISR & IMSS Net Salary
 
-A starter counter for iPhone, iPad, Android phones and tablets, and desktop browsers. Press + or − to count. Clear resets the value. The count is kept in memory.
+An offline-first Mexico payroll estimator (`data-region="MX"`, bilingual Spanish `es` / English `en`) that calculates SAT monthly ISR across the 11 progressive tiers (1.92%–35%), UMA-linked Subsidio para el Empleo, and IMSS employee quotas (Cuota Obrera) down to the exact centavo.
+
+- **Public directory**: [TaiOne Web Apps](https://peterkuo.github.io/webApps/)
+- **Release status**: `v001 · Beta`
+
+## Features
+
+- **2025 & 2026 SAT Anexo 8 RMF 11-tier ISR**: Supports monthly (30.4d), biweekly (15d), and weekly (7d) pay periods per LISR Art. 96.
+- **Subsidio para el Empleo (UMA-linked)**: Applies the statutory credit (2026: 15.02% monthly UMA = $535.65 MXN up to $11,492.66/mo; 2025: 13.80% = $474.65 MXN up to $10,171.00/mo) capped at ISR due.
+- **IMSS Employee Quota (5 branches)**: Computes Excedente > 3 UMA (0.40%), Prestaciones en dinero (0.25%), Gastos médicos pensionados (0.375%), Invalidez y vida (0.625%), and RCV (1.125%) on SBC (capped at 25 UMA), with Art. 36 LSS ≤ 1 SMG exemption and General / ZLFN minimum wage zones.
+- **Bidirectional calculation**: Gross → Net and Net → Gross integer-centavo solver with zero rounding drift (`gross - isrNet - imss === net`).
+- **Offline, export & A4 print**: 100% local execution, UTF-8 BOM formula-safe CSV export, copyable summary, and clean A4 print sheet.
 
 ## Page views
 
-On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/mx-isr-neto/`. The request uses a fixed title and a random cache buster. It excludes URL parameters, fragments, user input and actions. Local previews, offline launches and downloaded files skip counting.
+On the official site, [GoatCounter](https://www.goatcounter.com/help/privacy) counts online page visits under the fixed path `/mx-isr-neto/`. The request uses a fixed title and a random cache buster, excluding URL parameters, fragments, user input, and actions. Local previews, offline launches, and downloaded files skip counting.
 
 ## Updates and offline use
 
-Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy. Use **? → Check for updates and install** in the installed app to upgrade it. If you have work in progress, reopen the app after finishing. Both modes can use their last complete copy offline. Clearing site data can remove cached versions.
+Browser tabs check for a new release each time you open or reload the page. An installed app keeps a separate copy; use **? → Check for updates and install** to upgrade it. Both modes use their last complete copy offline.
 
-To keep a version, download its offline HTML before updating. The saved file stays on that version even when connected to the internet. Keep the old file and download a new copy after updating the website.
+With the page focused, use `Ctrl+S`, `⌘S`, or **? → Download offline HTML** to save a fixed standalone HTML copy.
 
-With the page focused, use Ctrl+S, ⌘S or **? → Download offline HTML**. Open the saved file in a browser with JavaScript enabled. Download it again for updates.
+For iPhone and iPad, use Safari's Share menu → **Add to Home Screen**. For Android, open Chrome's menu → **Install** or **Add to Home screen**.
 
-For iPhone and iPad, use Safari’s Share menu and Add to Home Screen. For Android phones and tablets, open Chrome’s menu and choose Install or Add to Home screen. Launch once online to cache the app.
-
-Automatic uses the browser’s primary language or English if unsupported. Choose from 18 languages. Only the language preference is saved locally.
+Automatic mode uses the browser's primary language (`es` or `en`), falling back to `en` when unsupported. Only the language choice and calculator settings are stored locally.
 
 ## Version history
 
-Open Help (?) and expand **Version history** while online. The three most recent older releases appear first. Choose **Open** to try a fixed version in a separate tab or **Download** to keep its standalone HTML. Each release has separate preferences. Your current tab and installed version stay in place.
-
-On an authorized release, `node tools/publish.mjs` archives the previous published build and keeps the preview number. Verify the previous deployment first. To backfill a reviewed release, run `node tools/history.mjs <full-commit-id>` with its confirmed Git ID on the history of `origin/main`. Check the resulting `history/index.json`, matching HTML, license and isolated storage. Exclude unsafe versions in `tools/blocked-versions.json` and remove their files and index entries.
+Open Help (?) and expand **Version history** while online to open or download archived fixed versions in isolated tabs.
 
 ## Development
 
-Use Node.js 22.15+ or 24+ and Git. Run from the project root.
+Use Node.js 22.15+ or 24+ and Git from the project root:
 
 ```sh
 node tools/prepare-preview.mjs
@@ -34,12 +41,8 @@ node --test tools/verify.mjs
 node tools/preview.mjs
 ```
 
-Check that origin/main reflects the last push. The first preview uses v001. Changes after a release use its next number. Starting the preview server also prepares the version and offline build. Repeat the preparation command after edits to regenerate the download without advancing the number. An unchanged published checkout keeps its original version.
-
-Open [the preview](http://127.0.0.1:4173/). A different port can be passed as the last argument. After release authorization, use `node tools/publish.mjs` on clean main with the confirmed origin. Fill all 18 localized display names in `tools/directory-names.json` before publishing. Both Chinese entries need Chinese text. The initial test skips an entirely blank map. The publisher always checks the names before archiving or pushing and verifies the preview number against the remote. The publisher uses the sibling webapp-kit and webApps checkouts and authenticated GitHub CLI to verify the public deployment and update the shared directory. Retry the same command after fixing a failed sync. Check the live UI separately.
-
 ## Author and license
 
-I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.
+I write under the pen name TaiOne, which sounds like Taiwan. If these little tools make your day a bit easier, I hope they'll bring Taiwan a little closer to your heart.
 
 [MIT License](LICENSE) · [Handoff](docs/HANDOFF.md)
