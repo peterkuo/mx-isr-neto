@@ -232,6 +232,7 @@ function renderIsrTable(res, t) {
     .replace('{period}', periodLabelText(res.config.period, t));
 }
 
+let invalidAmount = null;
 function render() {
   const code = currentLang();
   const t = messages[code];
@@ -264,7 +265,7 @@ function render() {
   el('amountLabel').textContent = state.direction === 'netToGross' ? t.amountLabelNet : t.amountLabelGross;
   const amountInput = el('amountInput');
   if (document.activeElement !== amountInput) {
-    amountInput.value = centsToMxn(state.amountCents).toFixed(2);
+    amountInput.value = invalidAmount ?? centsToMxn(state.amountCents).toFixed(2);
   }
 
   const pillStr = periodPillText(state.period, state.taxYear, t);
@@ -273,6 +274,25 @@ function render() {
 
   const isReverse = state.direction === 'netToGross';
   const mainLabel = isReverse ? t.heroNetToGross : t.heroGrossToNet;
+  const error = invalidAmount !== null ? 'amount' : res.error;
+  amountInput.setAttribute('aria-invalid', String(Boolean(error)));
+  el('amountError').hidden = !error;
+  for (const id of ['copySummary','exportCsvBtn','printBtn']) el(id).disabled = Boolean(error);
+  if (error) {
+    const message = error === 'cap'
+      ? t.capError.replace('{gross}', formatMxn(res.maxGrossCents)).replace('{net}', formatMxn(res.maxNetCents))
+      : error === 'gap' ? t.gapError : t.invalidAmount;
+    el('amountError').textContent = el('heroSub').textContent = message;
+    el('heroLabel').textContent = el('compactLabel').textContent = mainLabel;
+    for (const id of ['heroOutput','compactOutput','compactMeta','bdGrossVal','bdIsrVal','bdImssVal',
+      'bdNetVal','subsidioPill','imssFlagPill','tableSub']) el(id).textContent = '—';
+    for (const node of document.querySelectorAll('#panelBreakdown [id^="val"]')) node.textContent = '—';
+    for (const id of ['barNet','barIsr','barImss']) el(id).style.width = '0%';
+    el('isrTableBody').replaceChildren();
+    syncTabs();
+    return;
+  }
+  el('amountError').textContent = '';
   const mainValue = formatMxn(isReverse ? res.grossCents : res.netCents);
   el('heroLabel').textContent = mainLabel;
   el('heroOutput').textContent = mainValue;
@@ -415,6 +435,7 @@ el('art36ToggleBtn').onclick = () => {
 };
 
 function updateAmountCents(nextCents) {
+  invalidAmount = null;
   state = normalizeConfig({ ...state, amountCents: nextCents });
   saveState();
   render();
@@ -424,19 +445,19 @@ el('amountDown').onclick = () => updateAmountCents(Math.max(0, state.amountCents
 el('amountUp').onclick = () => updateAmountCents(state.amountCents + 100_000);
 
 el('amountInput').oninput = () => {
-  const raw = el('amountInput').value.trim();
-  if (raw === '') {
-    updateAmountCents(0);
+  const raw = el('amountInput').value;
+  const valid = /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]{1,2})?$/.test(raw);
+  const n = valid ? Number(raw.replaceAll(',', '')) : NaN;
+  if (!Number.isFinite(n) || n > MAX_SALARY_CENTS / 100) {
+    invalidAmount = raw;
+    render();
     return;
   }
-  const v = Number(raw);
-  if (Number.isFinite(v) && v >= 0) {
-    updateAmountCents(mxnToCents(v, state.amountCents));
-  }
+  updateAmountCents(Math.round(n * 100));
 };
 
 el('amountInput').onblur = () => {
-  el('amountInput').value = centsToMxn(state.amountCents).toFixed(2);
+  el('amountInput').value = invalidAmount ?? centsToMxn(state.amountCents).toFixed(2);
 };
 
 for (const btn of document.querySelectorAll('[data-preset]')) {
@@ -493,7 +514,8 @@ el('printBtn').onclick = () => {
 };
 
 el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
+  lastUndoSnapshot = { ...state, invalidAmount };
+  invalidAmount = null;
   state = normalizeConfig(DEFAULT_STATE);
   saveState();
   render();
@@ -502,6 +524,7 @@ el('resetBtn').onclick = () => {
 
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
+  invalidAmount = lastUndoSnapshot.invalidAmount;
   state = normalizeConfig(lastUndoSnapshot);
   lastUndoSnapshot = null;
   saveState();

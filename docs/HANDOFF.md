@@ -52,3 +52,7 @@
 - **正式網址**：https://peterkuo.github.io/mx-isr-neto/
 - **發布版號**：v001
 - **公關佇列**：已透過 `publish-app.mjs mx-isr-neto --sync --queue` 投遞至 `webApps` 待合批收錄。
+
+## v002 反推
+
+超上限顯示當期最大實領並停用複製、CSV、列印。驗證見 tools/verify.mjs。預設 2026 月薪可達 65,013,054.89 MXN，高一分即停止。

@@ -108,7 +108,7 @@ main {
 
 .byline { opacity: 0.85; }
 
-button, select, input[type="number"], #offline {
+button, select, #amountInput, #offline {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   font: inherit;
@@ -333,7 +333,7 @@ button:active { filter: brightness(0.93); }
   font-weight: 600;
 }
 
-.stepper input[type="number"] {
+.stepper #amountInput {
   width: 100%;
   min-width: 0;
   text-align: center;
@@ -787,3 +787,6 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+#amountError { color: #952816; line-height: 1.4; white-space: normal }
+#amountInput[aria-invalid="true"] { outline: 2px solid #952816 }

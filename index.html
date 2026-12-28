@@ -98,10 +98,11 @@
           </div>
 
           <div class="field">
+            <p id="amountError" hidden role="alert"></p>
             <label for="amountInput" id="amountLabel" class="label" data-text="amountLabelGross">Gross Salary (MXN)</label>
             <div class="stepper">
               <button id="amountDown" type="button" aria-label="-1000">−$1k</button>
-              <input id="amountInput" type="number" inputmode="decimal" size="1" min="0" max="100000000" step="100" value="15000.00" dir="ltr">
+              <input id="amountInput" type="text" inputmode="decimal" autocomplete="off" size="1" aria-describedby="amountError" value="15000.00" dir="ltr">
               <button id="amountUp" type="button" aria-label="+1000">+$1k</button>
             </div>
             <div class="preset-row" role="group" aria-label="Quick salary presets">

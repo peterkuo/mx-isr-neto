@@ -122,7 +122,7 @@ main {
 
 .byline { opacity: 0.85; }
 
-button, select, input[type="number"], #offline {
+button, select, #amountInput, #offline {
   min-width: var(--tap-min);
   min-height: var(--tap-min);
   font: inherit;
@@ -347,7 +347,7 @@ button:active { filter: brightness(0.93); }
   font-weight: 600;
 }
 
-.stepper input[type="number"] {
+.stepper #amountInput {
   width: 100%;
   min-width: 0;
   text-align: center;
@@ -801,6 +801,9 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     scroll-behavior: auto !important;
   }
 }
+
+#amountError { color: #952816; line-height: 1.4; white-space: normal }
+#amountInput[aria-invalid="true"] { outline: 2px solid #952816 }
 </style>
 </head>
 <body>
@@ -877,10 +880,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
           </div>
 
           <div class="field">
+            <p id="amountError" hidden role="alert"></p>
             <label for="amountInput" id="amountLabel" class="label" data-text="amountLabelGross">Gross Salary (MXN)</label>
             <div class="stepper">
               <button id="amountDown" type="button" aria-label="-1000">−$1k</button>
-              <input id="amountInput" type="number" inputmode="decimal" size="1" min="0" max="100000000" step="100" value="15000.00" dir="ltr">
+              <input id="amountInput" type="text" inputmode="decimal" autocomplete="off" size="1" aria-describedby="amountError" value="15000.00" dir="ltr">
               <button id="amountUp" type="button" aria-label="+1000">+$1k</button>
             </div>
             <div class="preset-row" role="group" aria-label="Quick salary presets">
@@ -1102,7 +1106,7 @@ SOFTWARE.</pre></details>
     <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
   </div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1125,6 +1129,9 @@ const messages = {
     "compactNetLabel": "Estimated Net Pay",
     "compactMeta": "ISR {isr} · IMSS {imss}",
     "heroGrossToNet": "Net Take-Home Pay",
+    "capError": "Target not reachable. At the gross limit of {gross}, maximum net pay is {net}.",
+    "gapError": "No gross amount matches this target within one centavo.",
+    "invalidAmount": "Enter 0 to 100,000,000 MXN. Use up to two decimals, e.g. 15000.50.",
     "heroNetToGross": "Required Gross Salary",
     "heroSubGross": "Gross {gross} · Total deductions {ded} ({rate}%)",
     "heroSubNet": "Target Net {target} · Deductions {ded} ({rate}%)",
@@ -1247,6 +1254,9 @@ const messages = {
     "compactNetLabel": "Sueldo neto estimado",
     "compactMeta": "ISR {isr} · IMSS {imss}",
     "heroGrossToNet": "Sueldo neto a recibir",
+    "capError": "Meta inalcanzable. Con el límite bruto de {gross}, el neto máximo es {net}.",
+    "gapError": "Ningún sueldo bruto coincide con la meta con un margen de un centavo.",
+    "invalidAmount": "Ingresa de 0 a 100,000,000 MXN con hasta dos decimales, por ejemplo 15000.50.",
     "heroNetToGross": "Sueldo bruto necesario",
     "heroSubGross": "Bruto {gross} · Retenciones {ded} ({rate}%)",
     "heroSubNet": "Neto deseado {target} · Retenciones {ded} ({rate}%)",
@@ -1633,10 +1643,16 @@ function calculateGrossToNet(grossCentsInput, opts = {}) {
 }
 
 function calculateNetToGross(targetNetCentsInput, opts = {}) {
-  const targetNetCents = clampCents(targetNetCentsInput, 1_500_000);
+  const targetNetCents = targetNetCentsInput ?? 1_500_000;
+  const config = normalizeConfig({ ...opts, direction: 'netToGross', amountCents: targetNetCents });
+  if (!Number.isSafeInteger(targetNetCents) || targetNetCents < 0) return {config, error: 'amount'};
+  const maxNetCents = calculateGrossToNet(MAX_SALARY_CENTS, opts).netCents;
+  if (targetNetCents > maxNetCents) {
+    return { config, error: 'cap', targetNetCents, maxNetCents, maxGrossCents: MAX_SALARY_CENTS };
+  }
   if (targetNetCents === 0) {
     const res = calculateGrossToNet(0, opts);
-    return { ...res, targetNetCents: 0, netGapCents: 0 };
+    return { ...res, config, targetNetCents: 0, netGapCents: 0 };
   }
 
   let lo = targetNetCents;
@@ -1662,6 +1678,7 @@ function calculateNetToGross(targetNetCentsInput, opts = {}) {
     }
   }
 
+  if (bestDiff > 1) return {config, error: 'gap', targetNetCents};
   return {
     ...best,
     config: normalizeConfig({ ...opts, amountCents: targetNetCents, direction: 'netToGross' }),
@@ -1672,7 +1689,7 @@ function calculateNetToGross(targetNetCentsInput, opts = {}) {
 
 function evaluatePayroll(input = {}) {
   const cfg = normalizeConfig(input);
-  if (cfg.direction === 'netToGross') return calculateNetToGross(cfg.amountCents, cfg);
+  if (cfg.direction === 'netToGross') return calculateNetToGross(input.amountCents ?? cfg.amountCents, cfg);
   return calculateGrossToNet(cfg.amountCents, cfg);
 }
 
@@ -1690,6 +1707,7 @@ function sanitizeCsvCell(val) {
 }
 
 function buildPayrollCsv(result, labels = {}) {
+  if (result.error) throw new RangeError(result.error);
   const rows = [
     [labels.colConcept || 'Concept', labels.colAmount || 'Amount (MXN)', labels.colNotes || 'Notes'],
     [labels.gross || 'Gross Salary', (result.grossCents / 100).toFixed(2), `${result.config.period} (${result.config.taxYear})`],
@@ -1965,6 +1983,7 @@ function renderIsrTable(res, t) {
     .replace('{period}', periodLabelText(res.config.period, t));
 }
 
+let invalidAmount = null;
 function render() {
   const code = currentLang();
   const t = messages[code];
@@ -1997,7 +2016,7 @@ function render() {
   el('amountLabel').textContent = state.direction === 'netToGross' ? t.amountLabelNet : t.amountLabelGross;
   const amountInput = el('amountInput');
   if (document.activeElement !== amountInput) {
-    amountInput.value = centsToMxn(state.amountCents).toFixed(2);
+    amountInput.value = invalidAmount ?? centsToMxn(state.amountCents).toFixed(2);
   }
 
   const pillStr = periodPillText(state.period, state.taxYear, t);
@@ -2006,6 +2025,25 @@ function render() {
 
   const isReverse = state.direction === 'netToGross';
   const mainLabel = isReverse ? t.heroNetToGross : t.heroGrossToNet;
+  const error = invalidAmount !== null ? 'amount' : res.error;
+  amountInput.setAttribute('aria-invalid', String(Boolean(error)));
+  el('amountError').hidden = !error;
+  for (const id of ['copySummary','exportCsvBtn','printBtn']) el(id).disabled = Boolean(error);
+  if (error) {
+    const message = error === 'cap'
+      ? t.capError.replace('{gross}', formatMxn(res.maxGrossCents)).replace('{net}', formatMxn(res.maxNetCents))
+      : error === 'gap' ? t.gapError : t.invalidAmount;
+    el('amountError').textContent = el('heroSub').textContent = message;
+    el('heroLabel').textContent = el('compactLabel').textContent = mainLabel;
+    for (const id of ['heroOutput','compactOutput','compactMeta','bdGrossVal','bdIsrVal','bdImssVal',
+      'bdNetVal','subsidioPill','imssFlagPill','tableSub']) el(id).textContent = '—';
+    for (const node of document.querySelectorAll('#panelBreakdown [id^="val"]')) node.textContent = '—';
+    for (const id of ['barNet','barIsr','barImss']) el(id).style.width = '0%';
+    el('isrTableBody').replaceChildren();
+    syncTabs();
+    return;
+  }
+  el('amountError').textContent = '';
   const mainValue = formatMxn(isReverse ? res.grossCents : res.netCents);
   el('heroLabel').textContent = mainLabel;
   el('heroOutput').textContent = mainValue;
@@ -2148,6 +2186,7 @@ el('art36ToggleBtn').onclick = () => {
 };
 
 function updateAmountCents(nextCents) {
+  invalidAmount = null;
   state = normalizeConfig({ ...state, amountCents: nextCents });
   saveState();
   render();
@@ -2157,19 +2196,19 @@ el('amountDown').onclick = () => updateAmountCents(Math.max(0, state.amountCents
 el('amountUp').onclick = () => updateAmountCents(state.amountCents + 100_000);
 
 el('amountInput').oninput = () => {
-  const raw = el('amountInput').value.trim();
-  if (raw === '') {
-    updateAmountCents(0);
+  const raw = el('amountInput').value;
+  const valid = /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]{1,2})?$/.test(raw);
+  const n = valid ? Number(raw.replaceAll(',', '')) : NaN;
+  if (!Number.isFinite(n) || n > MAX_SALARY_CENTS / 100) {
+    invalidAmount = raw;
+    render();
     return;
   }
-  const v = Number(raw);
-  if (Number.isFinite(v) && v >= 0) {
-    updateAmountCents(mxnToCents(v, state.amountCents));
-  }
+  updateAmountCents(Math.round(n * 100));
 };
 
 el('amountInput').onblur = () => {
-  el('amountInput').value = centsToMxn(state.amountCents).toFixed(2);
+  el('amountInput').value = invalidAmount ?? centsToMxn(state.amountCents).toFixed(2);
 };
 
 for (const btn of document.querySelectorAll('[data-preset]')) {
@@ -2226,7 +2265,8 @@ el('printBtn').onclick = () => {
 };
 
 el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state };
+  lastUndoSnapshot = { ...state, invalidAmount };
+  invalidAmount = null;
   state = normalizeConfig(DEFAULT_STATE);
   saveState();
   render();
@@ -2235,6 +2275,7 @@ el('resetBtn').onclick = () => {
 
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
+  invalidAmount = lastUndoSnapshot.invalidAmount;
   state = normalizeConfig(lastUndoSnapshot);
   lastUndoSnapshot = null;
   saveState();

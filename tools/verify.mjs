@@ -441,3 +441,23 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('net target at and beyond the gross limit across payroll configurations', () => {
+  for (const period of Object.keys(calc.PERIODS)) for (const taxYear of ['2025','2026']) {
+    for (const zone of ['general','zlfn']) {
+      const cfg = {period,taxYear,zone,direction:'netToGross'};
+      const max = calc.calculateGrossToNet(1e10,cfg).netCents;
+      for (const amountCents of [max-1,max,0]) {
+        const result = calc.evaluatePayroll({...cfg,amountCents});
+        assert.equal(calc.calculateGrossToNet(result.grossCents,cfg).netCents,amountCents);
+      }
+      for (const amountCents of [max+1,1e10]) {
+        const result = calc.evaluatePayroll({...cfg,amountCents});
+        assert.equal(result.error,'cap');
+        assert.equal(result.maxNetCents,max);
+        assert.equal(result.grossCents,undefined);
+        assert.throws(()=>calc.buildPayrollCsv(result),RangeError);
+      }
+    }
+  }
+});

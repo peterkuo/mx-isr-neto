@@ -261,10 +261,16 @@ function calculateGrossToNet(grossCentsInput, opts = {}) {
 }
 
 function calculateNetToGross(targetNetCentsInput, opts = {}) {
-  const targetNetCents = clampCents(targetNetCentsInput, 1_500_000);
+  const targetNetCents = targetNetCentsInput ?? 1_500_000;
+  const config = normalizeConfig({ ...opts, direction: 'netToGross', amountCents: targetNetCents });
+  if (!Number.isSafeInteger(targetNetCents) || targetNetCents < 0) return {config, error: 'amount'};
+  const maxNetCents = calculateGrossToNet(MAX_SALARY_CENTS, opts).netCents;
+  if (targetNetCents > maxNetCents) {
+    return { config, error: 'cap', targetNetCents, maxNetCents, maxGrossCents: MAX_SALARY_CENTS };
+  }
   if (targetNetCents === 0) {
     const res = calculateGrossToNet(0, opts);
-    return { ...res, targetNetCents: 0, netGapCents: 0 };
+    return { ...res, config, targetNetCents: 0, netGapCents: 0 };
   }
 
   let lo = targetNetCents;
@@ -290,6 +296,7 @@ function calculateNetToGross(targetNetCentsInput, opts = {}) {
     }
   }
 
+  if (bestDiff > 1) return {config, error: 'gap', targetNetCents};
   return {
     ...best,
     config: normalizeConfig({ ...opts, amountCents: targetNetCents, direction: 'netToGross' }),
@@ -300,7 +307,7 @@ function calculateNetToGross(targetNetCentsInput, opts = {}) {
 
 function evaluatePayroll(input = {}) {
   const cfg = normalizeConfig(input);
-  if (cfg.direction === 'netToGross') return calculateNetToGross(cfg.amountCents, cfg);
+  if (cfg.direction === 'netToGross') return calculateNetToGross(input.amountCents ?? cfg.amountCents, cfg);
   return calculateGrossToNet(cfg.amountCents, cfg);
 }
 
@@ -318,6 +325,7 @@ function sanitizeCsvCell(val) {
 }
 
 function buildPayrollCsv(result, labels = {}) {
+  if (result.error) throw new RangeError(result.error);
   const rows = [
     [labels.colConcept || 'Concept', labels.colAmount || 'Amount (MXN)', labels.colNotes || 'Notes'],
     [labels.gross || 'Gross Salary', (result.grossCents / 100).toFixed(2), `${result.config.period} (${result.config.taxYear})`],
