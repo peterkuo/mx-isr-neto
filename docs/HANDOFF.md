@@ -44,3 +44,11 @@
 
 - 補齊 `locales.js` 全部 18 語系 UI 文案（目前依 `(A)` 類 Beta 豁免雙語 `[es, en]`）。
 - 每年 12 月底／1 月底追蹤 SAT Anexo 8 RMF、INEGI UMA（2 月生效）與 CONASAMI SMG 公告並更新 `calc.js` `YEAR_PARAMS` 與 `LAW_META.reviewDue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-28T01:10:41.268Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/mx-isr-neto（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/mx-isr-neto/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs mx-isr-neto --sync --queue` 投遞至 `webApps` 待合批收錄。
