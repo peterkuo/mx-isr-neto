@@ -1,0 +1,54 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "MX-ISR-NETO-AMOUNT-001: Non-negative MXN up to 100,000,000.00 with 2 decimals and strict comma grouping",
+      "regional": true
+    },
+    "amountCentsField": {
+      "kind": "field",
+      "basis": "MX-ISR-NETO-FIELD-AMOUNT-001: Invalid or over-cap centavos retracts netCents cleanly",
+      "regional": true
+    },
+    "subsidioCapBoundary": {
+      "kind": "boundary",
+      "basis": "MX-ISR-NETO-SUBSIDIO-CAP-2026: 11,492.66 MXN threshold removes $535.65 Subsidio credit",
+      "regional": true
+    },
+    "isrTier5Tier6Boundary": {
+      "kind": "boundary",
+      "basis": "MX-ISR-NETO-SAT-TIER-2026: Anexo 8 RMF Tier 5 upper 17,533.64 -> Tier 6 lower 17,533.65",
+      "regional": true
+    },
+    "art36SmgBoundary": {
+      "kind": "boundary",
+      "basis": "MX-ISR-NETO-ART36-SMG-2026: General SMG 315.04/day exemption boundary",
+      "regional": true
+    },
+    "netToGross2026Monthly": {
+      "kind": "inverse",
+      "basis": "MX-ISR-NETO-INVERSE-001: Minimum feasible gross solver incl. Art. 36 cliff, Subsidio cliff, and 100M MXN cap",
+      "regional": true
+    }
+  }
+}

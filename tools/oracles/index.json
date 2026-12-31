@@ -1,0 +1,692 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "mx-isr-neto",
+  "cases": [
+    {
+      "id": "MX-ISR-2026-SPOT-10K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC S1 (SAT Anexo 8 RMF 2026)",
+        "LAW-SPEC Case 1"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "1000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrTierNum": "3",
+        "isrGrossCents": "72902",
+        "subsidioEligible": true,
+        "subsidioAppliedCents": "53565",
+        "isrNetCents": "19337",
+        "imssTotalCents": "24921",
+        "netCents": "955742"
+      },
+      "derivation": [
+        "Monthly 10,000.00 MXN -> Tier 3 (7,168.52 to 12,598.02, cuota fija 420.95, rate 10.88%)",
+        "Excess = 10,000.00 - 7,168.52 = 2,831.48; marginal = round2(2,831.48 * 0.1088) = 308.07",
+        "ISR gross = 420.95 + 308.07 = 729.02 MXN (72902 centavos)",
+        "Subsidio 2026 = round2(3,566.22 * 15.02%) = 535.65 MXN (10,000 <= 11,492.66 cap)",
+        "ISR net = 729.02 - 535.65 = 193.37 MXN"
+      ]
+    },
+    {
+      "id": "MX-ISR-2026-SPOT-20K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC S1 (SAT Anexo 8 RMF 2026)",
+        "LAW-SPEC Case 2"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "2000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrTierNum": "6",
+        "isrGrossCents": "238365",
+        "subsidioEligible": false,
+        "isrNetCents": "238365"
+      },
+      "derivation": [
+        "Monthly 20,000.00 MXN -> Tier 6 (17,533.65 to 35,362.83, cuota fija 1,856.84, rate 21.36%)",
+        "Excess = 20,000.00 - 17,533.65 = 2,466.35; marginal = round2(2,466.35 * 0.2136) = 526.81",
+        "ISR gross = 1,856.84 + 526.81 = 2,383.65 MXN (above 11,492.66 subsidio cap)"
+      ]
+    },
+    {
+      "id": "MX-ISR-2026-SPOT-40K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC S1 (SAT Anexo 8 RMF 2026)",
+        "LAW-SPEC Case 3"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "4000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrTierNum": "7",
+        "isrGrossCents": "675582",
+        "subsidioEligible": false,
+        "isrNetCents": "675582"
+      },
+      "derivation": [
+        "Monthly 40,000.00 MXN -> Tier 7 (35,362.84 to 55,736.68, cuota fija 5,665.16, rate 23.52%)",
+        "Excess = 40,000.00 - 35,362.84 = 4,637.16; marginal = round2(4,637.16 * 0.2352) = 1,090.66",
+        "ISR gross = 5,665.16 + 1,090.66 = 6,755.82 MXN"
+      ]
+    },
+    {
+      "id": "MX-ISR-2026-SPOT-80K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC S1 (SAT Anexo 8 RMF 2026)",
+        "LAW-SPEC Case 4"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "8000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrTierNum": "8",
+        "isrGrossCents": "1773608",
+        "subsidioEligible": false,
+        "isrNetCents": "1773608"
+      },
+      "derivation": [
+        "Monthly 80,000.00 MXN -> Tier 8 (55,736.69 to 106,410.50, cuota fija 10,457.09, rate 30.00%)",
+        "Excess = 80,000.00 - 55,736.69 = 24,263.31; marginal = round2(24,263.31 * 0.30) = 7,278.99",
+        "ISR gross = 10,457.09 + 7,278.99 = 17,736.08 MXN"
+      ]
+    },
+    {
+      "id": "MX-ISR-2026-SPOT-500K",
+      "kind": "normal",
+      "origin": "official-example",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC S1 (SAT Anexo 8 RMF 2026)",
+        "LAW-SPEC S2 (DOF 28 Dec 2025)",
+        "LAW-SPEC Case 5"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "50000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrTierNum": "11",
+        "isrGrossCents": "15951384",
+        "sbcCapped": true,
+        "isrNetCents": "15951384"
+      },
+      "derivation": [
+        "Monthly 500,000.00 MXN -> Tier 11 (425,642.00 and over, cuota fija 133,488.54, rate 35.00%)",
+        "Excess = 500,000.00 - 425,642.00 = 74,358.00; marginal = round2(74,358.00 * 0.35) = 26,025.30",
+        "ISR gross = 133,488.54 + 26,025.30 = 159,513.84 MXN; SBC capped at 25 UMA ($2,932.75/day)"
+      ]
+    },
+    {
+      "id": "MX-2026-ZERO-BOUNDARY",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LISR Art. 96",
+        "LSS Art. 36"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "0",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "grossCents": "0",
+        "isrGrossCents": "0",
+        "subsidioEligible": false,
+        "isrNetCents": "0",
+        "imssTotalCents": "0",
+        "netCents": "0"
+      },
+      "derivation": [
+        "Zero gross produces zero ISR, zero Subsidio eligibility, zero IMSS, and zero net pay."
+      ]
+    },
+    {
+      "id": "MX-2026-SAMPLE-15K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LAW-SPEC S1",
+        "LSS employee quota"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "1500000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrTierNum": "5",
+        "isrGrossCents": "140282",
+        "subsidioEligible": false,
+        "imssTotalCents": "39397",
+        "netCents": "1320321"
+      },
+      "derivation": [
+        "15,000.00 MXN falls in Tier 5 (14,644.65..17,533.64, fixed 1,339.14, rate 17.92%)",
+        "ISR = 1,339.14 + round2((15,000.00 - 14,644.65) * 0.1792) = 1,339.14 + 63.68 = 1,402.82 MXN",
+        "Above 11,492.66 subsidio cap; IMSS computed on daily SBC = round2(round2(15000/30.4)*1.0493) = 517.74/day"
+      ]
+    },
+    {
+      "id": "MX-2026-ART36-EXEMPT-SMG",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LSS Art. 36",
+        "CONASAMI 2026 SMG $315.04/day"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "957700",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isMinWageExempt": true,
+        "imssTotalCents": "0",
+        "netCents": "942966"
+      },
+      "derivation": [
+        "dailyGross = round2(9577.00 / 30.4) = 315.03 <= 315.04 SMG General",
+        "Per Art. 36 LSS, employee IMSS quota is exempt (0.00 MXN)."
+      ]
+    },
+    {
+      "id": "MX-2026-SUBSIDIO-CLIFF-AT-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "Decreto Subsidio para el Empleo 2026 ($11,492.66 cap)"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "1149266",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "subsidioEligible": true,
+        "subsidioAppliedCents": "53565",
+        "netCents": "1084504"
+      },
+      "derivation": [
+        "Monthly gross 11,492.66 equals cap -> receives full $535.65 Subsidio credit."
+      ]
+    },
+    {
+      "id": "MX-2026-SUBSIDIO-CLIFF-OVER-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "Decreto Subsidio para el Empleo 2026 ($11,492.66 cap)"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "1149267",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "subsidioEligible": false,
+        "subsidioAppliedCents": "0",
+        "netCents": "1030940"
+      },
+      "derivation": [
+        "One centavo above $11,492.66 removes entire $535.65 Subsidio credit."
+      ]
+    },
+    {
+      "id": "MX-2026-25UMA-SBC-CAP",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LSS Art. 28 (25 UMA SBC cap)",
+        "INEGI 2026 UMA $117.31/day"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "60000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "sbcCapped": true,
+        "sbcDailyCents": "293275",
+        "imssTotalCents": "243127",
+        "netCents": "40305489"
+      },
+      "derivation": [
+        "SBC capped at 25 * 117.31 = $2,932.75/day (293275 centavos)."
+      ]
+    },
+    {
+      "id": "MX-2025-MONTHLY-10K-SUBSIDIO",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "evaluationDate": "2025-06-01",
+      "sourceRefs": [
+        "SAT Anexo 8 RMF 2025",
+        "Decreto Subsidio 2025 ($474.65)"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2025",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "1000000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "subsidioEligible": true,
+        "subsidioAppliedCents": "47465",
+        "netCents": "945384"
+      },
+      "derivation": [
+        "2025 monthly UMA $3,439.46 * 13.80% = $474.65 (47465 centavos), eligible <= $10,171.00."
+      ]
+    },
+    {
+      "id": "MX-2026-QUINCENAL-15K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LISR Art. 96 (15 / 30.4 period scaling)"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "quincenal",
+        "zone": "general",
+        "amountCents": "1500000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrNetCents": "227224",
+        "imssTotalCents": "41565",
+        "netCents": "1231211"
+      },
+      "derivation": [
+        "Biweekly thresholds and fixed quotas scaled by 15 / 30.4 rounded half-up to centavos."
+      ]
+    },
+    {
+      "id": "MX-2026-SEMANAL-5K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LISR Art. 96 (7 / 30.4 period scaling)"
+      ],
+      "input": {
+        "direction": "grossToNet",
+        "taxYear": "2026",
+        "period": "semanal",
+        "zone": "general",
+        "amountCents": "500000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "isrNetCents": "63318",
+        "imssTotalCents": "13573",
+        "netCents": "423109"
+      },
+      "derivation": [
+        "Weekly thresholds and fixed quotas scaled by 7 / 30.4 rounded half-up to centavos."
+      ]
+    },
+    {
+      "id": "MX-2026-REV-CLIFF-SMG-940K-MIN-GROSS",
+      "kind": "inverse",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "LSS Art. 36 cliff zone",
+        "KNOWLEDGE.md minimum-feasible gross rule"
+      ],
+      "input": {
+        "direction": "netToGross",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "940000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "solvedGrossCents": "954372",
+        "solvedNetCents": "940000",
+        "segImssExempt": true
+      },
+      "derivation": [
+        "Two valid gross solutions exist for 9,400.00 MXN net due to the Art. 36 LSS cliff at 1 SMG ($9,577.36).",
+        "True minimum feasible gross is 954372 centavos (Art. 36 exempt, IMSS=0), fixing legacy binary search returning 981827."
+      ]
+    },
+    {
+      "id": "MX-2026-REV-CLIFF-SUBSIDIO-1080K-MIN-GROSS",
+      "kind": "inverse",
+      "origin": "independent-reference-formula",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "Decreto Subsidio 2026 cliff zone",
+        "KNOWLEDGE.md minimum-feasible gross rule"
+      ],
+      "input": {
+        "direction": "netToGross",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "1080000",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "solvedGrossCents": "1144041",
+        "solvedNetCents": "1080000",
+        "segSubOk": true
+      },
+      "derivation": [
+        "Two valid gross solutions exist for 10,800.00 MXN net due to the Subsidio cliff at $11,492.66.",
+        "True minimum feasible gross is 1144041 centavos (receives $535.65 Subsidio), fixing legacy binary search returning 1206174."
+      ]
+    },
+    {
+      "id": "MX-2026-REV-MAX-CAP-EXACT",
+      "kind": "inverse",
+      "origin": "historical-regression",
+      "ruleVersion": "mx-payroll-2025-2026",
+      "sourceRefs": [
+        "MX-ISR-NETO-P0-001 (v002)"
+      ],
+      "input": {
+        "direction": "netToGross",
+        "taxYear": "2026",
+        "period": "monthly",
+        "zone": "general",
+        "amountCents": "6501305489",
+        "integrationBps": "10493",
+        "exemptArt36": true
+      },
+      "expected": {
+        "solvedGrossCents": "10000000000",
+        "solvedNetCents": "6501305489",
+        "maxNetCents": "6501305489"
+      },
+      "derivation": [
+        "At max gross 100,000,000.00 MXN (10000000000), 2026 monthly general net is 6501305489 centavos.",
+        "Reverse solve at exact maxNet returns 100,000,000.00 MXN gross; +1 centavo triggers cap retraction."
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "MX-ISR-NETO-AMOUNT-001: Non-negative MXN up to 100,000,000.00 with 2 decimals and strict comma grouping",
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "10000000000",
+      "grouped": [
+        "15,000.00",
+        1500000
+      ],
+      "extra": [
+        [
+          "15000.50",
+          1500050
+        ],
+        [
+          "15000.5",
+          1500050
+        ],
+        [
+          "15,00",
+          null
+        ],
+        [
+          "15,000.555",
+          null
+        ],
+        [
+          "100,000,000.00",
+          10000000000
+        ],
+        [
+          "100,000,000.01",
+          null
+        ],
+        [
+          "-100",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "amountCentsField": {
+        "basis": "MX-ISR-NETO-FIELD-AMOUNT-001: Invalid or over-cap centavos retracts netCents cleanly",
+        "field": "amountCents",
+        "outputId": "netCents",
+        "valid": [
+          "1500000",
+          1320321
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "15000.5",
+            null
+          ],
+          [
+            "10000000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "1000000",
+            955742
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "subsidioCapBoundary": {
+        "basis": "MX-ISR-NETO-SUBSIDIO-CAP-2026: 11,492.66 MXN threshold removes $535.65 Subsidio credit",
+        "field": "amountCents",
+        "outputId": "subsidioEligible",
+        "before": [
+          "1149265",
+          true
+        ],
+        "at": [
+          "1149266",
+          true
+        ],
+        "after": [
+          "1149267",
+          false
+        ]
+      },
+      "isrTier5Tier6Boundary": {
+        "basis": "MX-ISR-NETO-SAT-TIER-2026: Anexo 8 RMF Tier 5 upper 17,533.64 -> Tier 6 lower 17,533.65",
+        "field": "amountCents",
+        "outputId": "isrTierNum",
+        "before": [
+          "1753363",
+          5
+        ],
+        "at": [
+          "1753364",
+          5
+        ],
+        "after": [
+          "1753365",
+          6
+        ]
+      },
+      "art36SmgBoundary": {
+        "basis": "MX-ISR-NETO-ART36-SMG-2026: General SMG 315.04/day exemption boundary",
+        "field": "amountCents",
+        "outputId": "isMinWageExempt",
+        "before": [
+          "957735",
+          true
+        ],
+        "at": [
+          "957736",
+          true
+        ],
+        "after": [
+          "957737",
+          false
+        ]
+      }
+    },
+    "inverses": {
+      "netToGross2026Monthly": {
+        "basis": "MX-ISR-NETO-INVERSE-001: Minimum feasible gross solver incl. Art. 36 cliff, Subsidio cliff, and 100M MXN cap",
+        "targetField": "amountCents",
+        "solvedOutputId": "solvedGrossCents",
+        "forwardField": "amountCents",
+        "forwardOutputId": "netCents",
+        "basePatch": {
+          "direction": "netToGross",
+          "taxYear": "2026",
+          "period": "monthly",
+          "zone": "general",
+          "integrationBps": "10493",
+          "exemptArt36": true
+        },
+        "forwardPatch": {
+          "direction": "grossToNet",
+          "taxYear": "2026",
+          "period": "monthly",
+          "zone": "general",
+          "integrationBps": "10493",
+          "exemptArt36": true
+        },
+        "min": 0,
+        "max": 6501305489,
+        "unit": 1,
+        "extreme": 10000000000,
+        "tolerance": 1,
+        "extra": [
+          1,
+          84459,
+          942997,
+          942998,
+          950000,
+          1050000,
+          1080000,
+          1084504,
+          1084505,
+          1500000,
+          2000000
+        ],
+        "answers": {
+          "0": 0,
+          "1": 1,
+          "84459": 84459,
+          "942997": 957735,
+          "942998": 957736,
+          "950000": 993371,
+          "1050000": 1109242,
+          "1080000": 1144041,
+          "1084504": 1149266,
+          "1084505": 1211402,
+          "1500000": 1726959,
+          "2000000": 2386015,
+          "6501305489": 10000000000,
+          "6501305488": 9999999998,
+          "6501305490": null,
+          "10000000000": null
+        }
+      }
+    }
+  }
+}

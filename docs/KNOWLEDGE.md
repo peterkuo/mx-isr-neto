@@ -37,6 +37,8 @@
 - **2026-12-28｜CSS cascade 蓋掉 `.mobile-summary { display: none; }`｜** `@media (min-width: 920px)` 若早於 `.card { display: grid; }` 宣告且同為單類選擇器，會被後方 `.card` 蓋回 `grid`；改用 `#panelCalc .mobile-summary { display: none; }` 提升特異性即根治。
 - **2026-12-28｜`R161` 限縮 `[hidden]` 至 `@media screen` 導致列印外洩 `[hidden]` 橫幅｜** `.law-banner { display: flex; }` 在 `@media print` 順位晚於 UA 預設 `[hidden]` 規則，會將未過期的黃色警語印出；須於 `@media print` 明確補回 `[hidden] { display: none !important; }`（同時保留強制顯露的報表面板樣式） `[promote:global]`。
 - **2026-12-28｜`new.mjs` 嵌套鎖與 `WEBAPP_LOCK_TOKEN`｜** 已預先 `lock.mjs acquire` 後呼叫 `new.mjs` 會因重複搶鎖逾時，須設定環境變數 `$env:WEBAPP_LOCK_TOKEN` 傳遞外層鎖憑證。
+- **2027-01-01｜`calculator-kit` 純 DAG 實作非單調分段逆算（Art. 36 / Subsidio 斷崖）｜** 舊版 `calc.js` 單純二分搜尋假設單調，會在 Art. 36 LSS 與 Subsidio 斷崖區跳過較小的合法稅前解（`940000` 誤回 `981827`、`1080000` 誤回 `1206174`）；於 `descriptor.json` 採「非重疊 `net` 分段表＋線性插值估計（全 120 組合最大誤差 ±4 分）＋11 候選並行窗（`±5` 分）平衡選取」，在 `451` 節點／深度 `32` 內純 BigInt 根治並維持 `R236` 單倉獨立。另外 `agg.sum` / `agg.min` 的 `args` 須傳平坦陣列而非巢狀陣列；`lookup.range` 回傳字串時須以 `math.add(x, { int: "0" })` 轉為 BigInt 整數輸出以通過 R230 嚴格 `deepStrictEqual` `[promote:global]`。
+- **2027-01-01｜`LAW_META.reviewDue` UTC 比對不可改為 `America/Mexico_City`｜** `verify.mjs` 以 `Date.UTC(2027,0,1)` / `Date.UTC(2027,0,2)` 邊界檢核；若套用時區偏移會導致 `2027-01-02T00:00Z` 仍誤判未過期。`calc.js` 保留 `Date.UTC()` 檢核並維持 `reviewDue: '2027-01-01'` 不順延。
 
 ### 🚫 故意不做／已否決方案（Anti-Patterns）
 - **2026-12-28｜不實作雇主端成本與 Infonavit 企業端計算／不採 XML CFDI 解析｜** 聚焦勞工實領核心 80/20 場景與隱私零上傳底線，避免首頁塞滿企業人事欄位破壞手機單手體驗。
@@ -44,6 +46,7 @@
 ## 📥 第四層：近期討論收件區（待壓縮）
 
 - `2026-12-28`：v001 · Beta 出廠完成並通過評審團 2.1 第 2 輪複驗（94 / 100），待 GH 發布員建倉上架。
+- `2027-01-01`：v003 · Beta 完成 A 軌 `calculator-kit` 同位取代（451 節點、17 Oracles、960+1,000 對拍零回歸並修正 11 例斷崖最小稅前解、`verify-calc-app --require-law-spec --smoke` 全綠、評審團 2.1 自評 94/100）。
 
 ## v002 反推限制
 

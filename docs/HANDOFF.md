@@ -56,3 +56,26 @@
 ## v002 反推
 
 超上限顯示當期最大實領並停用複製、CSV、列印。驗證見 tools/verify.mjs。預設 2026 月薪可達 65,013,054.89 MXN，高一分即停止。
+
+## v003 calculator-kit A 軌同位取代（2027-01-01）
+
+- **版號與基底**：自 `v002`（`7960ca8`）升級為 **`v003 · Beta`**，已通過 `check-law-spec.mjs --require-r0-verified`（`R0-VERIFIED`）。
+- **核心架構**：`calc.js` 改為 `calculator-kit` 單一引擎薄轉接層，由 `tools/calculator-kit/descriptor.json` 編譯產出 `calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/calculator-kit.lock.json`、`tools/calculator-kit/runtime/*.mjs`、`tools/batch-profile.json`、`tools/batch-probes.mjs`；密封舊版基準於 `tools/legacy-calc-baseline.cjs`；獨立 Oracle 存於 `tools/oracles/index.json`（17 組，含 `LAW-SPEC.md` 全 5 筆官方核對算例）。
+- **Parity Matrix（零功能閹割）**：
+  - `MX-01` 2025/2026 SAT Anexo 8 RMF 11 級距 ISR：`preserved`
+  - `MX-02` 月（30.4d）／雙週（15d）／週（7d）比例縮放：`preserved`
+  - `MX-03` UMA 連動 Subsidio para el Empleo（不可退現上限）：`preserved`
+  - `MX-04` IMSS 勞工自付 5 分項、25 UMA 上限、General/ZLFN、5 段整合因子、Art. 36 LSS 免扣：`preserved`
+  - `MX-05` 整數分零尾差守恆（`net + isrNet + imss === gross`）：`preserved`
+  - `MX-06` `Net → Gross` 逆算與 1 億 MXN 上限：`corrected`（**修正舊版斷崖區雙解缺陷**：舊版二分搜尋在 Art. 36 與 Subsidio 斷崖區誤跳高解，如目標淨薪 `940000` 誤回 `981827`、`1080000` 誤回 `1206174`；新版以非重疊 `net` 分段表＋±5 分精確候選窗保證回傳真正最小可行稅前解 `954372` / `1144041`）
+  - `MX-07` 嚴格金額輸入解析：`improved`（接入 `CalculatorKit.parseStrictInputNumber`）
+  - `MX-08` `LAW_META` 與 `Date.UTC()` `reviewDue: '2027-01-01'`（不因換代自動順延）：`preserved`
+  - `MX-09` 雙語 `[es, en]`（R127）、桌機雙欄／手機三分頁與置頂摘要：`preserved`
+  - `MX-10` 複製、UTF-8 BOM CSV（R190）、單頁 A4 列印、重設含復原：`preserved`
+  - `MX-11` `mx-isr-neto.state.v1` 無損讀寫與雙向回退演練：`preserved`
+  - `MX-12` PWA `manifest`、`sw.js` 離線快取、`offline.html`、`history/` 歷史歸檔隔離：`preserved`
+- **驗收結果**：
+  - 三方對拍：`960` 組正推（`0` 差異）＋ `1,000` 組隨機／斷崖逆推（`0` 失敗、`11` 組斷崖區修正為更小合法稅前解）；`tools/verify.mjs` **23 / 23 PASS**（含永久 1,220+ 組對拍、突變與 `state.v1` 雙向回退演練）。
+  - `node tools/verify-calc-app.mjs mx-isr-neto --require-law-spec --smoke`：**`ok: true`**（17 Oracles、6 R230 probes、`stability-lint --strict` 0 error / 0 warn / 3 info、`stability-smoke` 8/8 gates PASS）。
+  - CDP 雙端＋離線＋列印 5 張實機截圖（`1280×800`、`390×844`、`844×390`、`offline.html`、A4 `@media print`）：**零水平溢位**、評審團 2.1 自評 **94 / 100**（0 P0 / 0 P1）。
+- **待共用庫協調事項**：本對話未修改 `webapp-kit`，請總控視需要同步 `regional-inventory.json` 狀態，並審閱已投遞之 `calculator-kit` 提案（新增 piecewise inverse 原語與查表緊湊序列化）。

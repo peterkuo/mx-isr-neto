@@ -446,14 +446,13 @@ el('amountUp').onclick = () => updateAmountCents(state.amountCents + 100_000);
 
 el('amountInput').oninput = () => {
   const raw = el('amountInput').value;
-  const valid = /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]{1,2})?$/.test(raw);
-  const n = valid ? Number(raw.replaceAll(',', '')) : NaN;
-  if (!Number.isFinite(n) || n > MAX_SALARY_CENTS / 100) {
+  const parsed = parseAmountInput(raw);
+  if (!parsed.ok) {
     invalidAmount = raw;
     render();
     return;
   }
-  updateAmountCents(Math.round(n * 100));
+  updateAmountCents(parsed.cents);
 };
 
 el('amountInput').onblur = () => {

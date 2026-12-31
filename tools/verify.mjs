@@ -461,3 +461,157 @@ test('net target at and beyond the gross limit across payroll configurations', (
     }
   }
 });
+
+test('calculator-kit single-engine lockfile, independent oracles, and 1,200+ differential parity', () => {
+  const CK = createRequire(import.meta.url)('../calc-kit.js');
+  const DESC = createRequire(import.meta.url)('../calc-descriptor.js');
+  const legacy = createRequire(import.meta.url)('./legacy-calc-baseline.cjs');
+  const oracleDoc = JSON.parse(read('tools/oracles/index.json'));
+  const lockDoc = JSON.parse(read('tools/calculator-kit/calculator-kit.lock.json'));
+  const diskDesc = JSON.parse(read('tools/calculator-kit/descriptor.json'));
+
+  assert.equal(DESC.id, 'mx-isr-neto');
+  assert.deepEqual(DESC, diskDesc);
+  assert.equal(lockDoc.engineVersion, CK.ENGINE_VERSION);
+  assert.equal(calc.ENGINE_VERSION, CK.ENGINE_VERSION);
+
+  const engine = CK.createCalculatorEngine(DESC);
+  for (const oc of oracleDoc.cases) {
+    const res = engine.evaluate(oc.input, oc.evaluationDate ? { evaluationDate: oc.evaluationDate } : {});
+    assert.equal(res.actionsAllowed, true, `Oracle ${oc.id} failed: ${res.reason}`);
+    for (const [k, exp] of Object.entries(oc.expected)) {
+      const got = typeof res.snapshot.outputs[k] === 'bigint' ? res.snapshot.outputs[k].toString() : res.snapshot.outputs[k];
+      assert.equal(got, exp, `Oracle ${oc.id}.${k}`);
+    }
+  }
+
+  // Deterministic PRNG differential sweep (1,200+ cases across all 120 configs + cliffs)
+  let seed = 20270101;
+  const nextInt = (lo, hi) => {
+    seed = (seed + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return lo + (((t ^ (t >>> 14)) >>> 0) % (hi - lo + 1));
+  };
+  const years = ['2025', '2026'];
+  const periods = ['monthly', 'quincenal', 'semanal'];
+  const zones = ['general', 'zlfn'];
+  const bpsList = [10493, 10507, 10521, 10548, 10000];
+  const pick = arr => arr[nextInt(0, arr.length - 1)];
+
+  // 720 forward differential cases (all 120 configs x 6 key points)
+  for (const taxYear of years) for (const period of periods) for (const zone of zones) {
+    for (const integrationBps of bpsList) for (const exemptArt36 of [true, false]) {
+      const base = { taxYear, period, zone, integrationBps, exemptArt36 };
+      for (const a of [0, 1, 957736, 1149266, 1500000, 10000000000]) {
+        const l = legacy.calculateGrossToNet(a, base);
+        const n = calc.calculateGrossToNet(a, base);
+        assert.equal(n.grossCents, l.grossCents);
+        assert.equal(n.isrTier.tier, l.isrTier.tier);
+        assert.equal(n.isrGrossCents, l.isrGrossCents);
+        assert.equal(n.subsidioAppliedCents, l.subsidioAppliedCents);
+        assert.equal(n.isrNetCents, l.isrNetCents);
+        assert.equal(n.sbcDailyCents, l.sbcDailyCents);
+        assert.equal(n.isMinWageExempt, l.isMinWageExempt);
+        assert.deepEqual(n.imss, l.imss);
+        assert.equal(n.netCents, l.netCents);
+        assert.equal(n.netCents + n.isrNetCents + n.imss.totalCents, n.grossCents);
+      }
+    }
+  }
+
+  // 500 reverse differential & cliff-zone true-minimum-gross verification cases
+  let cliffFixedCount = 0;
+  for (let i = 0; i < 500; i++) {
+    const base = {
+      taxYear: pick(years),
+      period: pick(periods),
+      zone: pick(zones),
+      integrationBps: pick(bpsList),
+      exemptArt36: i % 2 === 0
+    };
+    const maxNet = calc.calculateGrossToNet(calc.MAX_SALARY_CENTS, base).netCents;
+    const target = i % 5 === 0
+      ? nextInt(800000, 1150000)
+      : (i % 5 === 1 ? maxNet : (i % 5 === 2 ? maxNet + 1 : nextInt(0, Math.min(maxNet, 50000000))));
+    const l = legacy.calculateNetToGross(target, base);
+    const n = calc.calculateNetToGross(target, base);
+    if (target > maxNet) {
+      assert.equal(n.error, 'cap');
+      assert.equal(n.maxNetCents, maxNet);
+      continue;
+    }
+    assert.equal(n.error, undefined, `Unexpected error at ${JSON.stringify({ base, target, n })}`);
+    const rt = calc.calculateGrossToNet(n.grossCents, base);
+    assert.ok(Math.abs(rt.netCents - target) <= 1);
+    assert.equal(n.netCents + n.isrNetCents + n.imss.totalCents, n.grossCents);
+    if (!l.error && n.grossCents < l.grossCents) cliffFixedCount++;
+    else if (!l.error) assert.equal(n.grossCents, l.grossCents);
+  }
+  assert.ok(cliffFixedCount >= 1, 'Expected cliff-zone minimum gross fix to trigger');
+
+  // Verify explicit cliff-zone minimum gross corrections
+  const cliffSmg = calc.calculateNetToGross(940000, { taxYear: '2026', period: 'monthly', zone: 'general', integrationBps: 10493, exemptArt36: true });
+  assert.equal(cliffSmg.grossCents, 954372);
+  assert.equal(cliffSmg.isMinWageExempt, true);
+  assert.equal(cliffSmg.imss.totalCents, 0);
+  const cliffSub = calc.calculateNetToGross(1080000, { taxYear: '2026', period: 'monthly', zone: 'general', integrationBps: 10493, exemptArt36: true });
+  assert.equal(cliffSub.grossCents, 1144041);
+  assert.equal(cliffSub.subsidioAppliedCents, 53565);
+
+  // Metamorphic checks: above 1 SMG, zone and exemptArt36 toggles do not change net
+  const mBase = calc.calculateGrossToNet(2000000, { taxYear: '2026', period: 'monthly', zone: 'general', exemptArt36: true });
+  const mZlfn = calc.calculateGrossToNet(2000000, { taxYear: '2026', period: 'monthly', zone: 'zlfn', exemptArt36: true });
+  const mNoEx = calc.calculateGrossToNet(2000000, { taxYear: '2026', period: 'monthly', zone: 'general', exemptArt36: false });
+  assert.equal(mBase.netCents, mZlfn.netCents);
+  assert.equal(mBase.netCents, mNoEx.netCents);
+});
+
+test('strict amount input parsing, self-contained mutations, and state.v1 rollback drill', () => {
+  const CK = createRequire(import.meta.url)('../calc-kit.js');
+  const DESC = createRequire(import.meta.url)('../calc-descriptor.js');
+
+  assert.deepEqual(calc.parseAmountInput('15,000.50'), { ok: true, cents: 1500050, reason: null });
+  assert.deepEqual(calc.parseAmountInput('15000.5'), { ok: true, cents: 1500050, reason: null });
+  assert.deepEqual(calc.parseAmountInput('0'), { ok: true, cents: 0, reason: null });
+  assert.deepEqual(calc.parseAmountInput('100,000,000.00'), { ok: true, cents: 10000000000, reason: null });
+  for (const bad of ['', '-1', '15,00', '15000.555', '100,000,000.01', '12e3', '15.0.0', 'abc']) {
+    assert.equal(calc.parseAmountInput(bad).ok, false, `Expected reject for ${JSON.stringify(bad)}`);
+  }
+
+  // Self-contained mutation checks: expired ruleSet date & cyclic DAG must be rejected
+  const engine = CK.createCalculatorEngine(DESC);
+  const out2027 = engine.evaluate({
+    direction: 'grossToNet', taxYear: '2026', period: 'monthly', zone: 'general',
+    amountCents: '1500000', integrationBps: '10493', exemptArt36: true
+  }, { evaluationDate: '2027-01-01' });
+  assert.equal(out2027.actionsAllowed, false);
+  assert.equal(out2027.status, 'notApplicable');
+
+  const cycDesc = structuredClone(DESC);
+  cycDesc.nodes.push(
+    { id: 'cycA', op: 'math.add', args: ['$n.cycB', { int: '1' }] },
+    { id: 'cycB', op: 'math.add', args: ['$n.cycA', { int: '1' }] }
+  );
+  assert.equal(CK.validateDescriptor(cycDesc).valid, false);
+
+  // Bidirectional state.v1 upgrade -> edit -> rollback -> re-upgrade drill
+  const legacySaved = {
+    schemaVersion: 1, direction: 'netToGross', period: 'quincenal', taxYear: '2025',
+    zone: 'zlfn', amountCents: 1200000, integrationBps: 10521, exemptArt36: false
+  };
+  const store = new Map([['mx-isr-neto.state.v1', JSON.stringify(legacySaved)]]);
+  const load = raw => {
+    try { return calc.normalizeConfig(JSON.parse(raw)); } catch { return calc.normalizeConfig({}); }
+  };
+  const upgraded = load(store.get('mx-isr-neto.state.v1'));
+  assert.deepEqual({ ...upgraded, schemaVersion: 1 }, legacySaved);
+  const edited = calc.normalizeConfig({ ...upgraded, taxYear: '2026', amountCents: 2500000 });
+  store.set('mx-isr-neto.state.v1', JSON.stringify({ ...edited, schemaVersion: 1 }));
+  // Rollback to legacy normalizer reads edited v003 state cleanly with zero loss
+  const legacyCore = createRequire(import.meta.url)('./legacy-calc-baseline.cjs');
+  const rolledBack = legacyCore.normalizeConfig(JSON.parse(store.get('mx-isr-neto.state.v1')));
+  assert.deepEqual(rolledBack, edited);
+  // Corrupt payload recovers safely to default sample
+  assert.equal(load('{corrupt').amountCents, 1500000);
+});
