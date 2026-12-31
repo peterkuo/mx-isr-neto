@@ -1,0 +1,2330 @@
+<!doctype html>
+<html lang="en" data-region="MX">
+<head>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="Mexico SAT monthly ISR 11-tier progressive tariff (1.92%–35%), Subsidio para el Empleo (UMA-linked), and IMSS employee quota net paycheck calculator. 100% local and offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MX ISR &amp; IMSS Net Salary">
+  <meta property="og:description" content="Calculate Mexico SAT ISR (11 tiers), Subsidio para el Empleo, and IMSS employee quotas offline.">
+  <title>MX ISR &amp; IMSS Net Salary</title>
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --surface-alt: #ebe8dd;
+  --ink: #243028;
+  --muted: #556359;
+  --accent: #22543d;
+  --accent-soft: #e6efe9;
+  --isr: #8c4a14;
+  --imss: #2b547e;
+  --warn: #8a5612;
+  --warn-soft: #fbf1de;
+  --line: #dcd9cd;
+  --radius: 13px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(20px, 3.2svh, 42px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+@media screen {
+  [hidden] { display: none !important; }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(20px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 72rem);
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.title-row strong {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  user-select: text;
+  white-space: nowrap;
+}
+
+.byline { opacity: 0.85; }
+
+button, select, #amountInput, #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: var(--surface-alt);
+  color: inherit;
+  padding: 7px 11px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:active { filter: brightness(0.93); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#help {
+  font-weight: 700;
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+.law-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  border: 1px solid #e6cf9f;
+  color: var(--warn);
+  font-size: 0.83rem;
+  font-weight: 600;
+}
+
+.banner-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.print-header { display: none; }
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 13px;
+}
+
+.tabs button {
+  background: transparent;
+  min-height: var(--tap-min);
+  padding: 6px 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-radius: 9px;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+
+.right-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  align-content: start;
+}
+
+.desktop-subtabs { display: none; }
+
+.panel { display: none; min-width: 0; }
+.panel.is-active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  align-content: start;
+}
+
+@media (min-width: 920px) {
+  .tabs { display: none; }
+  #panelCalc .mobile-summary { display: none; }
+  .workspace {
+    grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
+    align-items: start;
+  }
+  #panelCalc {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-content: start;
+  }
+  .right-col {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100dvh - 28px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .desktop-subtabs {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    background: var(--surface-alt);
+    padding: 4px;
+    border-radius: 12px;
+    justify-self: start;
+  }
+  .desktop-subtabs button {
+    background: transparent;
+    min-height: 44px;
+    padding: 6px 14px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    border-radius: 9px;
+  }
+  .desktop-subtabs button[aria-selected="true"] {
+    background: var(--surface);
+    color: var(--accent);
+    box-shadow: 0 1px 2px #00000014;
+  }
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 13px 15px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+  min-width: 0;
+}
+
+.mobile-summary {
+  gap: 6px;
+  background: var(--surface);
+}
+.ms-top, .ms-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ms-row output {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.top-controls-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  min-width: 0;
+}
+
+.label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.seg-row {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.seg-row.two-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.seg-row.three-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.seg-btn {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 6px 6px;
+  min-height: 44px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  line-height: 1.2;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 58px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.stepper #amountInput {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-size: 1.08rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+.preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.preset-btn {
+  flex: 1 1 0;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 6px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.options-details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  padding: 0 10px;
+}
+
+.options-details summary {
+  padding: 10px 2px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.options-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 2px 0 12px;
+}
+
+.options-body select {
+  width: 100%;
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+
+.check-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: start;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+}
+
+.check-toggle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.check-ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.check-ico .tick { opacity: 0.15; }
+.check-toggle[aria-pressed="true"] .check-ico .tick { opacity: 1; }
+
+.action-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+  padding: 7px 6px;
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 6px;
+}
+
+.btn-ico {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.hero-card { gap: 8px; }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+#heroOutput {
+  display: block;
+  font-size: clamp(1.9rem, 4.5vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.sub-metric {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.share-bar {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--surface-alt);
+}
+
+.bar-seg { height: 100%; transition: width 0.16s ease; }
+.bar-net { background: var(--accent); }
+.bar-isr { background: var(--isr); }
+.bar-imss { background: var(--imss); }
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bd-cell span {
+  font-size: 0.71rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.info-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.info-pill.is-accent {
+  background: var(--accent-soft);
+  border-color: #c2d9cb;
+  color: var(--accent);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.detail-card { gap: 8px; }
+
+.detail-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.kv-list {
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+
+.kv-list div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 0.8rem;
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 4px;
+}
+
+.kv-list div:last-child { border-bottom: 0; padding-bottom: 0; }
+.kv-list dt { color: var(--muted); min-width: 0; }
+.kv-list dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.kv-list .kv-total {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+  padding-top: 5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.kv-list .kv-total dt { color: var(--ink); font-weight: 700; }
+
+.table-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.table-wrap { overflow-x: auto; }
+
+.isr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.isr-table th, .isr-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.isr-table th:first-child, .isr-table td:first-child { text-align: center; }
+.isr-table th { color: var(--muted); font-weight: 600; font-size: 0.72rem; }
+.isr-table tr.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); font-size: 0.8rem; }
+.accent-text { color: var(--accent); }
+.isr-text { color: var(--isr); }
+.imss-text { color: var(--imss); }
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 600px) {
+  :root { --top-gap: 10px; }
+  .top-controls-grid { grid-template-columns: minmax(0, 1fr); }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .action-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d; }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+h2 { margin: 0; }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
+p { margin-top: .25rem; }
+
+.lang-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: .75rem;
+}
+.lang-row label { font-weight: 600; font-size: .92rem; }
+#language { min-width: max(8rem, 128px); background: var(--surface-alt); }
+#share { display: block; width: 100%; margin-top: .75rem; background: var(--surface-alt); overflow-wrap: anywhere; font-weight: 600; }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none; }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem; }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center; }
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#update[hidden] { display: none; }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--surface-alt); overflow-wrap: anywhere; margin-top: 12px; }
+#update:disabled { opacity: .6; }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem; }
+#offline { overflow-wrap: anywhere; }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere; }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer; }
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap; }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted); }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--surface-alt); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation; }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#pastVersions a:active { opacity: .72; }
+
+#toast {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 14px) auto auto 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1; }
+#toast.has-action { pointer-events: auto; }
+#undoBtn[hidden] { display: none; }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  [hidden] { display: none !important; }
+  body { background: #fff; padding: 0; }
+  main { width: 100%; }
+  .app-header, .tabs, .desktop-subtabs, #panelCalc, #toast, dialog { display: none !important; }
+  .print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #243028;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+  .print-header strong { font-size: 1.15rem; }
+  .print-header span { font-size: 0.82rem; color: #556359; }
+  .workspace { display: block; }
+  .right-col { position: static; max-height: none; overflow: visible; }
+  #panelBreakdown, #panelTable { display: grid !important; gap: 10px; margin-bottom: 12px; }
+  .card { break-inside: avoid; border-color: #bbb; background: #fff; }
+  .share-bar { border: 1px solid #ccc; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+#amountError { color: #952816; line-height: 1.4; white-space: normal }
+#amountInput[aria-invalid="true"] { outline: 2px solid #952816 }
+</style>
+</head>
+<body>
+  <main data-region="MX">
+    <header class="app-header">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">MX ISR &amp; IMSS Net Salary</strong>
+          <span class="region-badge" data-text="regionBadge">MX Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+    </header>
+
+    <div id="lawReviewBanner" class="law-banner" role="status" hidden>
+      <svg class="banner-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>
+      <span data-text="lawReviewBanner">Notice: The annual tax review date has passed. Verify current SAT ISR, INEGI UMA, and CONASAMI tables before filing.</span>
+    </div>
+
+    <div class="print-header">
+      <strong id="printTitle">MX ISR &amp; IMSS Net Salary</strong>
+      <span data-text="printSubtitle">Mexico Payroll Estimate (SAT ISR · Subsidio · IMSS Cuota Obrera)</span>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" aria-selected="true" aria-controls="panelCalc" data-tab="calc" data-text="tabCalc">Calculator</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panelBreakdown" data-tab="breakdown" data-text="tabBreakdown">ISR &amp; IMSS</button>
+      <button type="button" role="tab" aria-selected="false" aria-controls="panelTable" data-tab="table" data-text="tabTable">11-Tier SAT</button>
+    </nav>
+
+    <div class="workspace">
+      <section id="panelCalc" class="panel is-active">
+        <div class="card mobile-summary" aria-live="polite">
+          <div class="ms-top">
+            <span id="compactLabel" class="label" data-text="compactNetLabel">Estimated Net Pay</span>
+            <span id="compactPeriodPill" class="status-pill" dir="ltr">Monthly · 2026</span>
+          </div>
+          <div class="ms-row">
+            <output id="compactOutput" class="num" dir="ltr">$0.00</output>
+            <span id="compactMeta" class="muted num" dir="ltr"></span>
+          </div>
+        </div>
+
+        <div class="card controls-card">
+          <div class="top-controls-grid">
+            <div class="field">
+              <span class="label" data-text="dirLabel">Direction</span>
+              <div class="seg-row two-cols" role="group">
+                <button type="button" class="seg-btn" data-dir="grossToNet" aria-pressed="true" data-text="dirGrossToNet">Gross → Net</button>
+                <button type="button" class="seg-btn" data-dir="netToGross" aria-pressed="false" data-text="dirNetToGross">Net → Gross</button>
+              </div>
+            </div>
+            <div class="field">
+              <span class="label" data-text="yearLabel">Tax Year</span>
+              <div class="seg-row two-cols" role="group">
+                <button type="button" class="seg-btn" data-year="2026" aria-pressed="true">2026</button>
+                <button type="button" class="seg-btn" data-year="2025" aria-pressed="false">2025</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="label" data-text="periodLabel">Pay Period</span>
+            <div class="seg-row three-cols" role="group">
+              <button type="button" class="seg-btn" data-period="monthly" aria-pressed="true" data-text="periodMonthly">Monthly</button>
+              <button type="button" class="seg-btn" data-period="quincenal" aria-pressed="false" data-text="periodQuincenal">Biweekly (15d)</button>
+              <button type="button" class="seg-btn" data-period="semanal" aria-pressed="false" data-text="periodSemanal">Weekly (7d)</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <p id="amountError" hidden role="alert"></p>
+            <label for="amountInput" id="amountLabel" class="label" data-text="amountLabelGross">Gross Salary (MXN)</label>
+            <div class="stepper">
+              <button id="amountDown" type="button" aria-label="-1000">−$1k</button>
+              <input id="amountInput" type="text" inputmode="decimal" autocomplete="off" size="1" aria-describedby="amountError" value="15000.00" dir="ltr">
+              <button id="amountUp" type="button" aria-label="+1000">+$1k</button>
+            </div>
+            <div class="preset-row" role="group" aria-label="Quick salary presets">
+              <button type="button" class="preset-btn" data-preset="10000">$10k</button>
+              <button type="button" class="preset-btn" data-preset="15000">$15k</button>
+              <button type="button" class="preset-btn" data-preset="25000">$25k</button>
+              <button type="button" class="preset-btn" data-preset="45000">$45k</button>
+              <button type="button" class="preset-btn" data-preset="80000">$80k</button>
+            </div>
+          </div>
+
+          <details id="imssDetails" class="options-details">
+            <summary data-text="imssParamsSummary">IMSS SBC &amp; Zone Options (LFT / LSS)</summary>
+            <div class="options-body">
+              <div class="field">
+                <span class="label" data-text="zoneLabel">Minimum Wage Zone</span>
+                <div class="seg-row two-cols" role="group">
+                  <button id="zoneGeneralBtn" type="button" class="seg-btn" data-zone="general" aria-pressed="true">General</button>
+                  <button id="zoneZlfnBtn" type="button" class="seg-btn" data-zone="zlfn" aria-pressed="false">Frontera Norte</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="factorSelect" class="label" data-text="factorLabel">Integration Factor (SBC)</label>
+                <select id="factorSelect">
+                  <option value="10493" data-text="factorY1">Year 1 · 1.0493 (LFT min)</option>
+                  <option value="10507" data-text="factorY2">Year 2 · 1.0507</option>
+                  <option value="10521" data-text="factorY3">Year 3 · 1.0521</option>
+                  <option value="10548" data-text="factorY5">Year 5 · 1.0548</option>
+                  <option value="10000" data-text="factorNone">No factor · 1.0000</option>
+                </select>
+              </div>
+              <button id="art36ToggleBtn" type="button" class="check-toggle" aria-pressed="true">
+                <svg class="check-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path class="tick" d="M7.5 12.5l3 3 6-6.5"/></svg>
+                <span data-text="art36Toggle">Apply Art. 36 LSS exemption at ≤ 1 SMG</span>
+              </button>
+            </div>
+          </details>
+
+          <div class="action-row">
+            <button id="copySummary" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span data-text="copySummary">Copy</span>
+            </button>
+            <button id="exportCsvBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span data-text="exportCsv">CSV</span>
+            </button>
+            <button id="printBtn" type="button" class="btn-secondary">
+              <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span data-text="printSheet">Print A4</span>
+            </button>
+            <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="right-col">
+        <div class="desktop-subtabs" role="tablist" aria-label="Result views">
+          <button type="button" role="tab" aria-selected="true" data-right-tab="breakdown" data-text="tabBreakdown">ISR &amp; IMSS</button>
+          <button type="button" role="tab" aria-selected="false" data-right-tab="table" data-text="tabTable">11-Tier SAT</button>
+        </div>
+
+        <section id="panelBreakdown" class="panel is-active">
+          <div class="card hero-card" aria-live="polite">
+            <div class="hero-head">
+              <span id="heroLabel" class="label">Net Take-Home Pay</span>
+              <span id="statusPill" class="status-pill" dir="ltr">Monthly · 2026</span>
+            </div>
+            <div class="hero-metric">
+              <output id="heroOutput" class="num" dir="ltr">$0.00</output>
+            </div>
+            <div id="heroSub" class="sub-metric num" dir="ltr"></div>
+
+            <div class="share-bar" aria-hidden="true">
+              <div id="barNet" class="bar-seg bar-net"></div>
+              <div id="barIsr" class="bar-seg bar-isr"></div>
+              <div id="barImss" class="bar-seg bar-imss"></div>
+            </div>
+
+            <div class="breakdown-grid">
+              <div class="bd-cell">
+                <span data-text="bdGross">Gross Salary</span>
+                <strong id="bdGrossVal" class="num" dir="ltr">$0.00</strong>
+              </div>
+              <div class="bd-cell">
+                <span data-text="bdIsrNet">ISR Retained</span>
+                <strong id="bdIsrVal" class="num isr-text" dir="ltr">$0.00</strong>
+              </div>
+              <div class="bd-cell">
+                <span data-text="bdImss">IMSS Employee</span>
+                <strong id="bdImssVal" class="num imss-text" dir="ltr">$0.00</strong>
+              </div>
+              <div class="bd-cell">
+                <span data-text="bdNet">Net Pay</span>
+                <strong id="bdNetVal" class="num accent-text" dir="ltr">$0.00</strong>
+              </div>
+            </div>
+
+            <div class="badges-row">
+              <span id="subsidioPill" class="info-pill"></span>
+              <span id="imssFlagPill" class="info-pill" hidden></span>
+            </div>
+          </div>
+
+          <div class="detail-grid">
+            <div class="card detail-card">
+              <h2 class="detail-title" data-text="isrFormulaHeading">SAT ISR &amp; Subsidio</h2>
+              <dl class="kv-list">
+                <div><dt data-text="rowIsrTier">Active Bracket</dt><dd id="valIsrTier" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowLowerLimit">Lower Limit</dt><dd id="valLowerLimit" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowExcess">Excess × Rate</dt><dd id="valExcess" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowFixedQuota">Fixed Quota</dt><dd id="valFixedQuota" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowIsrGross">ISR before Subsidio</dt><dd id="valIsrGross" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowSubsidio">Subsidio para el Empleo</dt><dd id="valSubsidio" class="num accent-text" dir="ltr"></dd></div>
+                <div class="kv-total"><dt data-text="rowIsrFinal">ISR Retained</dt><dd id="valIsrFinal" class="num" dir="ltr"></dd></div>
+              </dl>
+            </div>
+
+            <div class="card detail-card">
+              <h2 class="detail-title" data-text="imssHeading">IMSS Employee Quota (Cuota Obrera)</h2>
+              <dl class="kv-list">
+                <div><dt data-text="rowSbcDaily">Daily SBC (Cap 25 UMA)</dt><dd id="valSbcDaily" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowEymExc">EyM &gt; 3 UMA (0.40%)</dt><dd id="valEymExc" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowEymDin">Cash Benefits (0.25%)</dt><dd id="valEymDin" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowGmp">Retiree Medical (0.375%)</dt><dd id="valGmp" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowIv">Disability &amp; Life (0.625%)</dt><dd id="valIv" class="num" dir="ltr"></dd></div>
+                <div><dt data-text="rowRcv">Severance &amp; Old Age (1.125%)</dt><dd id="valRcv" class="num" dir="ltr"></dd></div>
+                <div class="kv-total"><dt data-text="rowImssTotal">Total IMSS Employee</dt><dd id="valImssTotal" class="num" dir="ltr"></dd></div>
+              </dl>
+            </div>
+          </div>
+
+          <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+        </section>
+
+        <section id="panelTable" class="panel">
+          <div class="card table-card">
+            <div class="table-head">
+              <h2 class="detail-title" data-text="tableTitle">SAT 11-Tier Progressive ISR Table</h2>
+              <span id="tableSub" class="muted num"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="isr-table">
+                <thead>
+                  <tr>
+                    <th data-text="thTier">#</th>
+                    <th data-text="thLower">Lower</th>
+                    <th data-text="thUpper">Upper</th>
+                    <th data-text="thFixed">Fixed</th>
+                    <th data-text="thRate">Rate</th>
+                  </tr>
+                </thead>
+                <tbody id="isrTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; MX Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <button id="share" type="button" data-text="share">Share</button>
+
+    <section class="help-section">
+      <h3 data-text="rulesHeading">Mexico 2025–2026 Legal Basis</h3>
+      <p data-text="rulesIsrNote"></p>
+      <p data-text="rulesSubsidioNote"></p>
+      <p data-text="rulesImssNote"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=mx-isr-neto&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// (A)-class Mexico-specific app: UI supports Spanish (es) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "MX ISR & IMSS Net Salary",
+    "regionBadge": "MX Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & MX Tax Rules",
+    "close": "Close",
+    "lawReviewBanner": "Notice: The annual tax review date has passed. Verify current SAT ISR, INEGI UMA, and CONASAMI tables before filing.",
+    "tabCalc": "Calculator",
+    "tabBreakdown": "ISR & IMSS",
+    "tabTable": "SAT Table",
+    "compactNetLabel": "Estimated Net Pay",
+    "compactMeta": "ISR {isr} · IMSS {imss}",
+    "heroGrossToNet": "Net Take-Home Pay",
+    "capError": "Target not reachable. At the gross limit of {gross}, maximum net pay is {net}.",
+    "gapError": "No gross amount matches this target within one centavo.",
+    "invalidAmount": "Enter 0 to 100,000,000 MXN. Use up to two decimals, e.g. 15000.50.",
+    "heroNetToGross": "Required Gross Salary",
+    "heroSubGross": "Gross {gross} · Total deductions {ded} ({rate}%)",
+    "heroSubNet": "Target Net {target} · Deductions {ded} ({rate}%)",
+    "pillPeriodMonthly": "Monthly · {year}",
+    "pillPeriodQuincenal": "Biweekly (15d) · {year}",
+    "pillPeriodSemanal": "Weekly (7d) · {year}",
+    "bdGross": "Gross Salary",
+    "bdIsrNet": "ISR Retained",
+    "bdImss": "IMSS Employee",
+    "bdNet": "Net Pay",
+    "subsidioBadgeApplied": "Subsidio applied: −{sub} (UMA-linked)",
+    "subsidioBadgeOver": "No Subsidio (above {cap}/mo cap)",
+    "art36Badge": "Art. 36 LSS: 1 SMG exempt from employee IMSS quota",
+    "sbcCapBadge": "SBC capped at 25 UMA ({cap}/day)",
+    "amountLabelGross": "Gross Salary (MXN)",
+    "amountLabelNet": "Desired Net Pay (MXN)",
+    "dirLabel": "Direction",
+    "dirGrossToNet": "Gross → Net",
+    "dirNetToGross": "Net → Gross",
+    "periodLabel": "Pay Period",
+    "periodMonthly": "Monthly",
+    "periodQuincenal": "Biweekly (15d)",
+    "periodSemanal": "Weekly (7d)",
+    "yearLabel": "Tax Year",
+    "imssParamsSummary": "IMSS SBC & Zone Options (LFT / LSS)",
+    "zoneLabel": "Minimum Wage Zone",
+    "zoneGeneral": "General ({smg}/day)",
+    "zoneZlfn": "Northern Border ({smg}/day)",
+    "factorLabel": "Integration Factor (SBC)",
+    "factorY1": "Year 1 · 1.0493 (LFT min)",
+    "factorY2": "Year 2 · 1.0507",
+    "factorY3": "Year 3 · 1.0521",
+    "factorY5": "Year 5 · 1.0548",
+    "factorNone": "No factor · 1.0000",
+    "art36Toggle": "Apply Art. 36 LSS exemption at ≤ 1 SMG",
+    "copySummary": "Copy",
+    "exportCsv": "CSV",
+    "printSheet": "Print A4",
+    "reset": "Reset",
+    "copied": "Summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "csvExported": "CSV downloaded.",
+    "resetDone": "Reset to $15,000.00 MXN sample.",
+    "undo": "Undo",
+    "breakdownTitle": "Paycheck Breakdown",
+    "isrFormulaHeading": "SAT ISR & Subsidio",
+    "rowIsrTier": "Active Bracket",
+    "rowLowerLimit": "Lower Limit",
+    "rowExcess": "Excess × Rate",
+    "rowFixedQuota": "Fixed Quota",
+    "rowIsrGross": "ISR before Subsidio",
+    "rowSubsidio": "Subsidio para el Empleo",
+    "rowIsrFinal": "ISR Retained",
+    "imssHeading": "IMSS Employee Quota (Cuota Obrera)",
+    "rowSbcDaily": "Daily SBC (Cap 25 UMA)",
+    "rowEymExc": "Illness & Mat. > 3 UMA (0.40%)",
+    "rowEymDin": "Cash Benefits (0.25%)",
+    "rowGmp": "Retiree Medical (0.375%)",
+    "rowIv": "Disability & Life (0.625%)",
+    "rowRcv": "Severance & Old Age (1.125%)",
+    "rowImssTotal": "Total IMSS Employee",
+    "tableTitle": "SAT 11-Tier Progressive ISR Table",
+    "tableSub": "Anexo 8 RMF ({year} · {period})",
+    "thTier": "#",
+    "thLower": "Lower",
+    "thUpper": "Upper",
+    "thFixed": "Fixed",
+    "thRate": "Rate",
+    "thUpward": "And over",
+    "disclaimerShort": "Local estimate only (Mexico 2025–2026 SAT/IMSS/INEGI rules). Not official tax, payroll, or legal advice.",
+    "rulesHeading": "Mexico 2025–2026 Legal Basis",
+    "rulesIsrNote": "ISR follows the 11-tier progressive table from SAT Anexo 8 RMF (2025 & 2026, 1.92%–35.00%). Biweekly (15d) and weekly (7d) tables scale monthly thresholds by days / 30.4 per LISR Art. 96.",
+    "rulesSubsidioNote": "Subsidio para el Empleo uses the UMA-linked decree (2026: 15.02% of monthly UMA = $535.65 MXN up to $11,492.66/mo; 2025: 13.80% = $474.65 MXN up to $10,171.00/mo). Unused credit is not paid in cash.",
+    "rulesImssNote": "IMSS employee quotas apply to Salario Base de Cotización (SBC, capped at 25 UMA): 0.40% above 3 UMA, 0.25% cash benefits, 0.375% pensioner medical, 0.625% disability/life, and 1.125% RCV. Per Art. 36 LSS, workers at ≤ 1 SMG are exempt from employee quota.",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Built strictly for Mexico (MX) formal payroll estimation. All calculations run 100% locally on your device for reference only and do not constitute official tax, accounting, or legal advice. Confirm CFDI nomina receipts with your employer, accountant, or SAT.",
+    "printSubtitle": "Mexico Payroll Estimate (SAT ISR · Subsidio · IMSS Cuota Obrera)",
+    "share": "Share",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "MX Payroll Estimate ({year} · {period})\nGross: {gross}\nISR Retained: {isrNet} (Subsidio: {sub})\nIMSS Employee: {imss}\nNet Pay: {net} (Effective: {rate}%)"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "ISR e IMSS Neto MX",
+    "regionBadge": "Solo México",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda y Reglas Fiscales MX",
+    "close": "Cerrar",
+    "lawReviewBanner": "Aviso: Se superó la fecha anual de revisión fiscal. Verifica las tarifas vigentes del SAT, UMA del INEGI y SMG antes de declarar.",
+    "tabCalc": "Calculadora",
+    "tabBreakdown": "Desglose",
+    "tabTable": "Tabla ISR",
+    "compactNetLabel": "Sueldo neto estimado",
+    "compactMeta": "ISR {isr} · IMSS {imss}",
+    "heroGrossToNet": "Sueldo neto a recibir",
+    "capError": "Meta inalcanzable. Con el límite bruto de {gross}, el neto máximo es {net}.",
+    "gapError": "Ningún sueldo bruto coincide con la meta con un margen de un centavo.",
+    "invalidAmount": "Ingresa de 0 a 100,000,000 MXN con hasta dos decimales, por ejemplo 15000.50.",
+    "heroNetToGross": "Sueldo bruto necesario",
+    "heroSubGross": "Bruto {gross} · Retenciones {ded} ({rate}%)",
+    "heroSubNet": "Neto deseado {target} · Retenciones {ded} ({rate}%)",
+    "pillPeriodMonthly": "Mensual · {year}",
+    "pillPeriodQuincenal": "Quincenal (15d) · {year}",
+    "pillPeriodSemanal": "Semanal (7d) · {year}",
+    "bdGross": "Salario bruto",
+    "bdIsrNet": "ISR retenido",
+    "bdImss": "Cuota IMSS",
+    "bdNet": "Neto a recibir",
+    "subsidioBadgeApplied": "Subsidio aplicado: −{sub} (ligado a UMA)",
+    "subsidioBadgeOver": "Sin subsidio (supera tope {cap}/mes)",
+    "art36Badge": "Art. 36 LSS: ≤ 1 SMG exento de cuota obrera IMSS",
+    "sbcCapBadge": "SBC topado a 25 UMA ({cap}/día)",
+    "amountLabelGross": "Salario bruto (MXN)",
+    "amountLabelNet": "Salario neto deseado (MXN)",
+    "dirLabel": "Sentido de cálculo",
+    "dirGrossToNet": "Bruto → Neto",
+    "dirNetToGross": "Neto → Bruto",
+    "periodLabel": "Periodicidad",
+    "periodMonthly": "Mensual",
+    "periodQuincenal": "Quincenal (15d)",
+    "periodSemanal": "Semanal (7d)",
+    "yearLabel": "Año fiscal",
+    "imssParamsSummary": "Opciones SBC, Zona y Art. 36 LSS",
+    "zoneLabel": "Zona Salario Mínimo",
+    "zoneGeneral": "General ({smg}/día)",
+    "zoneZlfn": "Frontera Norte ({smg}/día)",
+    "factorLabel": "Factor de integración (SBC)",
+    "factorY1": "Año 1 · 1.0493 (mín. LFT)",
+    "factorY2": "Año 2 · 1.0507",
+    "factorY3": "Año 3 · 1.0521",
+    "factorY5": "Año 5 · 1.0548",
+    "factorNone": "Sin factor · 1.0000",
+    "art36Toggle": "Aplicar exención Art. 36 LSS si salario ≤ 1 SMG",
+    "copySummary": "Copiar",
+    "exportCsv": "CSV",
+    "printSheet": "Imprimir A4",
+    "reset": "Restablecer",
+    "copied": "Resumen copiado al portapapeles.",
+    "copyFallback": "No se pudo copiar. Selecciona y copia desde la pantalla.",
+    "csvExported": "Archivo CSV descargado.",
+    "resetDone": "Restablecido al ejemplo de $15,000.00 MXN.",
+    "undo": "Deshacer",
+    "breakdownTitle": "Desglose de nómina",
+    "isrFormulaHeading": "ISR SAT y Subsidio",
+    "rowIsrTier": "Renglón aplicado",
+    "rowLowerLimit": "Límite inferior",
+    "rowExcess": "Excedente × Tasa",
+    "rowFixedQuota": "Cuota fija",
+    "rowIsrGross": "ISR antes de subsidio",
+    "rowSubsidio": "Subsidio para el empleo",
+    "rowIsrFinal": "ISR a retener",
+    "imssHeading": "Cuota obrera IMSS",
+    "rowSbcDaily": "SBC diario (tope 25 UMA)",
+    "rowEymExc": "EyM excedente 3 UMA (0.40%)",
+    "rowEymDin": "Prestaciones en dinero (0.25%)",
+    "rowGmp": "Gastos médicos pens. (0.375%)",
+    "rowIv": "Invalidez y vida (0.625%)",
+    "rowRcv": "Cesantía y vejez (1.125%)",
+    "rowImssTotal": "Total cuota obrera IMSS",
+    "tableTitle": "Tarifa ISR progresiva (11 renglones)",
+    "tableSub": "Anexo 8 RMF ({year} · {period})",
+    "thTier": "#",
+    "thLower": "Lím. inferior",
+    "thUpper": "Lím. superior",
+    "thFixed": "Cuota fija",
+    "thRate": "% s/exced.",
+    "thUpward": "En adelante",
+    "disclaimerShort": "Solo referencia estimativa local (reglas México 2025–2026 SAT/IMSS/INEGI). No constituye asesoría fiscal ni legal oficial.",
+    "rulesHeading": "Fundamento legal México 2025–2026",
+    "rulesIsrNote": "El ISR aplica la tarifa progresiva de 11 renglones del Anexo 8 de la RMF (2025 y 2026, 1.92%–35.00%). En nómina quincenal (15d) o semanal (7d) se ajusta proporcionalmente entre 30.4 días (Art. 96 LISR).",
+    "rulesSubsidioNote": "El Subsidio para el Empleo sigue el decreto ligado a la UMA (2026: 15.02% UMA mensual = $535.65 MXN hasta $11,492.66/mes; 2025: 13.80% = $474.65 MXN hasta $10,171.00/mes). El remanente no se entrega en efectivo.",
+    "rulesImssNote": "La cuota obrera IMSS se calcula sobre el SBC (topado a 25 UMA): 0.40% sobre excedente de 3 UMA, 0.25% prestaciones en dinero, 0.375% gastos médicos pensionados, 0.625% invalidez y vida, y 1.125% RCV. Conforme al Art. 36 LSS, quien percibe ≤ 1 SMG queda exento de retención obrera.",
+    "regionHeading": "Ámbito aplicable y descargo de responsabilidad",
+    "regionNotice": "Diseñada exclusivamente para estimación de nómina formal en México (MX). Todos los cálculos se ejecutan 100% en tu dispositivo, solo para referencia informativa, y no sustituyen asesoría fiscal, contable ni legal oficial. Verifica tus recibos CFDI con tu patrón, contador o el SAT.",
+    "printSubtitle": "Estimación de nómina México (ISR SAT · Subsidio · Cuota Obrera IMSS)",
+    "share": "Compartir",
+    "shareCopied": "Enlace copiado.",
+    "shareFailed": "No se pudo compartir ni copiar el enlace.",
+    "moreApps": "Más aplicaciones de TaiOne ↗",
+    "moreAppsAria": "Más aplicaciones de TaiOne (se abre en otra pestaña)",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en una pestaña nueva con configuración independiente o descarga su HTML. Tu app actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Mostrar todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Conéctate a internet y vuelve a abrir el historial para reintentar.",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮ y elige Instalar o Añadir a pantalla de inicio.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "Tu navegador comprueba actualizaciones al abrir esta página.",
+    "updates": "Para actualizar la app instalada, pulsa «Buscar e instalar actualizaciones». Se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. Esto no actualiza la app instalada; descarga de nuevo para obtener mejoras.",
+    "fixedVersion": "El archivo HTML no se actualiza solo, ni siquiera con internet. Descárgalo otra vez para usar una versión nueva.",
+    "author": "TaiOne suena parecido a Taiwán. Si estas pequeñas herramientas te facilitan el día, espero que acerquen un poco más a Taiwán a tu corazón.",
+    "feedback": "Reportar error / sugerencia / deseo",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Comprobando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "Actualización guardada. Se aplicará la próxima vez que abras la app.",
+    "updateFailed": "Error al actualizar. Intenta de nuevo con conexión.",
+    "summaryTemplate": "Estimación Nómina MX ({year} · {period})\nBruto: {gross}\nISR retenido: {isrNet} (Subsidio: {sub})\nCuota obrera IMSS: {imss}\nNeto estimado: {net} (Tasa efectiva: {rate}%)"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Mexico Monthly ISR (Anexo 8 RMF 2025/2026), Subsidio para el Empleo (UMA-linked decree),
+// and IMSS Employee Quota (Cuota Obrera LSS) calculation engine.
+// All monetary amounts are computed in integer centavos (1 MXN = 100 centavos) for zero rounding drift.
+
+const LAW_META = Object.freeze({
+  region: 'MX',
+  taxYear: '2025-2026',
+  effectiveFrom: '2026-01-01',
+  reviewDue: '2027-01-01',
+  authority: 'SAT · IMSS · INEGI · CONASAMI (Anexo 8 RMF 2026, LSS, Decreto Subsidio)',
+  officialUrl: 'https://www.sat.gob.mx/'
+});
+
+const MAX_SALARY_CENTS = 100_000_000_00; // 100,000,000.00 MXN
+const DAYS_PER_MONTH_NUM = 304; // 30.4 days = 304 / 10
+const DAYS_PER_MONTH_DEN = 10;
+
+const PERIODS = Object.freeze({
+  monthly: Object.freeze({ id: 'monthly', daysNum: 304, daysDen: 10, daysLabel: 30.4 }),
+  quincenal: Object.freeze({ id: 'quincenal', daysNum: 15, daysDen: 1, daysLabel: 15 }),
+  semanal: Object.freeze({ id: 'semanal', daysNum: 7, daysDen: 1, daysLabel: 7 })
+});
+
+const INTEGRATION_PRESETS = Object.freeze([
+  Object.freeze({ id: 'y1', bps: 10493, years: 1 }),
+  Object.freeze({ id: 'y2', bps: 10507, years: 2 }),
+  Object.freeze({ id: 'y3', bps: 10521, years: 3 }),
+  Object.freeze({ id: 'y5', bps: 10548, years: 5 }),
+  Object.freeze({ id: 'none', bps: 10000, years: 0 })
+]);
+
+// Monthly ISR 11-tier tables (Anexo 8 RMF) in integer centavos and basis points (1% = 100 bps).
+const YEAR_PARAMS = Object.freeze({
+  '2026': Object.freeze({
+    year: '2026',
+    umaDailyCents: 11731,       // INEGI 2026 (from Feb 1, 2026): $117.31 MXN
+    umaMonthlyCents: 356622,    // $3,566.22 MXN
+    smgDailyCents: 31504,       // CONASAMI 2026 General: $315.04 MXN
+    smgZlfnDailyCents: 44087,   // CONASAMI 2026 ZLFN: $440.87 MXN
+    subsidioRateBps: 1502,      // 15.02% of monthly UMA ($535.65 MXN)
+    subsidioCapMonthlyCents: 1149266, // $11,492.66 MXN
+    isrTable: Object.freeze([
+      Object.freeze({ tier: 1, lower: 1, upper: 84459, fixed: 0, rateBps: 192 }),
+      Object.freeze({ tier: 2, lower: 84460, upper: 716851, fixed: 1622, rateBps: 640 }),
+      Object.freeze({ tier: 3, lower: 716852, upper: 1259802, fixed: 42095, rateBps: 1088 }),
+      Object.freeze({ tier: 4, lower: 1259803, upper: 1464464, fixed: 101168, rateBps: 1600 }),
+      Object.freeze({ tier: 5, lower: 1464465, upper: 1753364, fixed: 133914, rateBps: 1792 }),
+      Object.freeze({ tier: 6, lower: 1753365, upper: 3536283, fixed: 185684, rateBps: 2136 }),
+      Object.freeze({ tier: 7, lower: 3536284, upper: 5573668, fixed: 566516, rateBps: 2352 }),
+      Object.freeze({ tier: 8, lower: 5573669, upper: 10641050, fixed: 1045709, rateBps: 3000 }),
+      Object.freeze({ tier: 9, lower: 10641051, upper: 14188066, fixed: 2565923, rateBps: 3200 }),
+      Object.freeze({ tier: 10, lower: 14188067, upper: 42564199, fixed: 3700969, rateBps: 3400 }),
+      Object.freeze({ tier: 11, lower: 42564200, upper: Infinity, fixed: 13348854, rateBps: 3500 })
+    ])
+  }),
+  '2025': Object.freeze({
+    year: '2025',
+    umaDailyCents: 11314,       // INEGI 2025: $113.14 MXN
+    umaMonthlyCents: 343946,    // $3,439.46 MXN
+    smgDailyCents: 27880,       // CONASAMI 2025 General: $278.80 MXN
+    smgZlfnDailyCents: 41988,   // CONASAMI 2025 ZLFN: $419.88 MXN
+    subsidioRateBps: 1380,      // 13.80% of monthly UMA ($474.65 MXN)
+    subsidioCapMonthlyCents: 1017100, // $10,171.00 MXN
+    isrTable: Object.freeze([
+      Object.freeze({ tier: 1, lower: 1, upper: 74604, fixed: 0, rateBps: 192 }),
+      Object.freeze({ tier: 2, lower: 74605, upper: 633205, fixed: 1432, rateBps: 640 }),
+      Object.freeze({ tier: 3, lower: 633206, upper: 1112801, fixed: 37183, rateBps: 1088 }),
+      Object.freeze({ tier: 4, lower: 1112802, upper: 1293582, fixed: 89363, rateBps: 1600 }),
+      Object.freeze({ tier: 5, lower: 1293583, upper: 1548771, fixed: 118288, rateBps: 1792 }),
+      Object.freeze({ tier: 6, lower: 1548772, upper: 3123649, fixed: 164018, rateBps: 2136 }),
+      Object.freeze({ tier: 7, lower: 3123650, upper: 4923300, fixed: 500412, rateBps: 2352 }),
+      Object.freeze({ tier: 8, lower: 4923301, upper: 9399390, fixed: 923689, rateBps: 3000 }),
+      Object.freeze({ tier: 9, lower: 9399391, upper: 12532520, fixed: 2266517, rateBps: 3200 }),
+      Object.freeze({ tier: 10, lower: 12532521, upper: 37597561, fixed: 3269118, rateBps: 3400 }),
+      Object.freeze({ tier: 11, lower: 37597562, upper: Infinity, fixed: 11791232, rateBps: 3500 })
+    ])
+  })
+});
+
+function parseUtcDateMs(isoDate) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
+  if (!m) return NaN;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function isLawReviewOverdue(nowInput = new Date()) {
+  const dueMs = parseUtcDateMs(LAW_META.reviewDue);
+  if (!Number.isFinite(dueMs)) return false;
+  const d = nowInput instanceof Date ? nowInput : new Date(nowInput);
+  if (Number.isNaN(d.getTime())) return false;
+  const todayUtcMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return todayUtcMs > dueMs;
+}
+
+function clampCents(centsInput, fallback = 1_500_000) {
+  const n = Number(centsInput);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(MAX_SALARY_CENTS, Math.max(0, Math.round(n)));
+}
+
+function mxnToCents(mxnInput, fallbackCents = 0) {
+  const n = Number(mxnInput);
+  if (!Number.isFinite(n)) return fallbackCents;
+  return clampCents(Math.round(n * 100), fallbackCents);
+}
+
+function centsToMxn(cents) {
+  return Math.round(cents) / 100;
+}
+
+function normalizeConfig(input = {}) {
+  const direction = input.direction === 'netToGross' ? 'netToGross' : 'grossToNet';
+  const period = Object.hasOwn(PERIODS, input.period) ? input.period : 'monthly';
+  const taxYear = Object.hasOwn(YEAR_PARAMS, String(input.taxYear)) ? String(input.taxYear) : '2026';
+  const zone = input.zone === 'zlfn' ? 'zlfn' : 'general';
+  const amountCents = clampCents(input.amountCents, 1_500_000); // Default $15,000.00 MXN
+  const validPreset = INTEGRATION_PRESETS.some(p => p.bps === Number(input.integrationBps));
+  const integrationBps = validPreset ? Number(input.integrationBps) : 10493;
+  const exemptArt36 = input.exemptArt36 !== false;
+  return { direction, period, taxYear, zone, amountCents, integrationBps, exemptArt36 };
+}
+
+function scaleForPeriod(monthlyCents, periodInfo) {
+  if (periodInfo.id === 'monthly') return monthlyCents;
+  // Scale by periodDays / 30.4 using exact rational arithmetic (daysNum/daysDen) * (10/304).
+  return Math.round((monthlyCents * periodInfo.daysNum * DAYS_PER_MONTH_DEN) / (periodInfo.daysDen * DAYS_PER_MONTH_NUM));
+}
+
+function buildPeriodIsrTable(taxYear, periodId) {
+  const params = YEAR_PARAMS[taxYear] || YEAR_PARAMS['2026'];
+  const pInfo = PERIODS[periodId] || PERIODS.monthly;
+  if (pInfo.id === 'monthly') return params.isrTable;
+  const out = [];
+  let prevUpper = 0;
+  for (let i = 0; i < params.isrTable.length; i++) {
+    const row = params.isrTable[i];
+    const lower = i === 0 ? 1 : prevUpper + 1;
+    const upper = row.upper === Infinity ? Infinity : scaleForPeriod(row.upper, pInfo);
+    out.push({
+      tier: row.tier,
+      lower,
+      upper,
+      fixed: scaleForPeriod(row.fixed, pInfo),
+      rateBps: row.rateBps
+    });
+    prevUpper = upper;
+  }
+  return out;
+}
+
+function computeIsrTier(taxableCents, table) {
+  if (taxableCents <= 0) {
+    return { tier: 1, lower: table[0].lower, upper: table[0].upper, fixed: 0, rateBps: table[0].rateBps, excess: 0, marginalTax: 0, isrGross: 0 };
+  }
+  let matched = table[table.length - 1];
+  for (const row of table) {
+    if (taxableCents >= row.lower && taxableCents <= row.upper) {
+      matched = row;
+      break;
+    }
+  }
+  const excess = Math.max(0, taxableCents - matched.lower);
+  const marginalTax = Math.round((excess * matched.rateBps) / 10000);
+  const isrGross = matched.fixed + marginalTax;
+  return {
+    tier: matched.tier,
+    lower: matched.lower,
+    upper: matched.upper,
+    fixed: matched.fixed,
+    rateBps: matched.rateBps,
+    excess,
+    marginalTax,
+    isrGross
+  };
+}
+
+function calculateGrossToNet(grossCentsInput, opts = {}) {
+  const cfg = normalizeConfig({ ...opts, amountCents: grossCentsInput, direction: 'grossToNet' });
+  const params = YEAR_PARAMS[cfg.taxYear];
+  const pInfo = PERIODS[cfg.period];
+  const grossCents = cfg.amountCents;
+
+  // 1. SAT ISR (11-tier progressive tariff)
+  const table = buildPeriodIsrTable(cfg.taxYear, cfg.period);
+  const isrCalc = computeIsrTier(grossCents, table);
+
+  // 2. Subsidio para el Empleo (UMA-linked flat credit, no cash refund if subsidio > ISR)
+  const monthlyEquivCents = pInfo.id === 'monthly'
+    ? grossCents
+    : Math.round((grossCents * DAYS_PER_MONTH_NUM * pInfo.daysDen) / (DAYS_PER_MONTH_DEN * pInfo.daysNum));
+  const subsidioMonthlyCents = Math.round((params.umaMonthlyCents * params.subsidioRateBps) / 10000);
+  const subsidioPeriodMaxCents = scaleForPeriod(subsidioMonthlyCents, pInfo);
+  const subsidioEligible = grossCents > 0 && monthlyEquivCents <= params.subsidioCapMonthlyCents;
+  const subsidioAllowedCents = subsidioEligible ? subsidioPeriodMaxCents : 0;
+  const subsidioAppliedCents = Math.min(isrCalc.isrGross, subsidioAllowedCents);
+  const isrNetCents = isrCalc.isrGross - subsidioAppliedCents;
+
+  // 3. IMSS Employee Quota (Cuota Obrera)
+  const dailyGrossCents = Math.round((grossCents * pInfo.daysDen) / pInfo.daysNum);
+  const smgDailyCents = cfg.zone === 'zlfn' ? params.smgZlfnDailyCents : params.smgDailyCents;
+  const sbcUncappedDailyCents = Math.round((dailyGrossCents * cfg.integrationBps) / 10000);
+  const sbcCapDailyCents = 25 * params.umaDailyCents;
+  const sbcDailyCents = Math.min(sbcCapDailyCents, sbcUncappedDailyCents);
+  const sbcCapped = sbcUncappedDailyCents > sbcCapDailyCents;
+
+  const isMinWageExempt = cfg.exemptArt36 && grossCents > 0 && dailyGrossCents <= smgDailyCents;
+  const uma3DailyCents = 3 * params.umaDailyCents;
+  const excedenteDailyCents = Math.max(0, sbcDailyCents - uma3DailyCents);
+
+  let eymExcedenteCents = 0; // 0.40% above 3 UMA
+  let eymDineroCents = 0;    // 0.25% of SBC
+  let gmpCents = 0;          // 0.375% of SBC
+  let ivCents = 0;           // 0.625% of SBC
+  let rcvCents = 0;          // 1.125% of SBC
+
+  if (grossCents > 0 && !isMinWageExempt) {
+    eymExcedenteCents = Math.round((excedenteDailyCents * pInfo.daysNum * 40) / (pInfo.daysDen * 10000));
+    eymDineroCents = Math.round((sbcDailyCents * pInfo.daysNum * 25) / (pInfo.daysDen * 10000));
+    gmpCents = Math.round((sbcDailyCents * pInfo.daysNum * 375) / (pInfo.daysDen * 100000));
+    ivCents = Math.round((sbcDailyCents * pInfo.daysNum * 625) / (pInfo.daysDen * 100000));
+    rcvCents = Math.round((sbcDailyCents * pInfo.daysNum * 1125) / (pInfo.daysDen * 100000));
+  }
+
+  const imssTotalCents = eymExcedenteCents + eymDineroCents + gmpCents + ivCents + rcvCents;
+  const totalDeductionsCents = isrNetCents + imssTotalCents;
+  const netCents = grossCents - totalDeductionsCents;
+  const effectiveTaxRatePct = grossCents > 0 ? (totalDeductionsCents / grossCents) * 100 : 0;
+
+  return {
+    config: cfg,
+    grossCents,
+    isrGrossCents: isrCalc.isrGross,
+    isrTier: isrCalc,
+    subsidioEligible,
+    subsidioAllowedCents,
+    subsidioAppliedCents,
+    isrNetCents,
+    dailyGrossCents,
+    sbcDailyCents,
+    sbcCapped,
+    smgDailyCents,
+    umaDailyCents: params.umaDailyCents,
+    uma3DailyCents,
+    sbcCapDailyCents,
+    isMinWageExempt,
+    imss: {
+      eymExcedenteCents,
+      eymDineroCents,
+      gmpCents,
+      ivCents,
+      rcvCents,
+      totalCents: imssTotalCents
+    },
+    totalDeductionsCents,
+    netCents,
+    effectiveTaxRatePct,
+    table
+  };
+}
+
+function calculateNetToGross(targetNetCentsInput, opts = {}) {
+  const targetNetCents = targetNetCentsInput ?? 1_500_000;
+  const config = normalizeConfig({ ...opts, direction: 'netToGross', amountCents: targetNetCents });
+  if (!Number.isSafeInteger(targetNetCents) || targetNetCents < 0) return {config, error: 'amount'};
+  const maxNetCents = calculateGrossToNet(MAX_SALARY_CENTS, opts).netCents;
+  if (targetNetCents > maxNetCents) {
+    return { config, error: 'cap', targetNetCents, maxNetCents, maxGrossCents: MAX_SALARY_CENTS };
+  }
+  if (targetNetCents === 0) {
+    const res = calculateGrossToNet(0, opts);
+    return { ...res, config, targetNetCents: 0, netGapCents: 0 };
+  }
+
+  let lo = targetNetCents;
+  let hi = Math.min(MAX_SALARY_CENTS, Math.max(targetNetCents * 2 + 500_000, 100_000));
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const probe = calculateGrossToNet(mid, opts);
+    if (probe.netCents >= targetNetCents) hi = mid;
+    else lo = mid + 1;
+  }
+
+  // Refine in tiny neighborhood to handle Subsidio cliff or Art. 36 step jumps cleanly.
+  let best = calculateGrossToNet(lo, opts);
+  let bestDiff = Math.abs(best.netCents - targetNetCents);
+  const start = Math.max(targetNetCents, lo - 10);
+  const end = Math.min(MAX_SALARY_CENTS, lo + 10);
+  for (let g = start; g <= end; g++) {
+    const cand = calculateGrossToNet(g, opts);
+    const diff = Math.abs(cand.netCents - targetNetCents);
+    if (diff < bestDiff || (diff === bestDiff && cand.netCents >= targetNetCents && best.netCents < targetNetCents)) {
+      best = cand;
+      bestDiff = diff;
+    }
+  }
+
+  if (bestDiff > 1) return {config, error: 'gap', targetNetCents};
+  return {
+    ...best,
+    config: normalizeConfig({ ...opts, amountCents: targetNetCents, direction: 'netToGross' }),
+    targetNetCents,
+    netGapCents: best.netCents - targetNetCents
+  };
+}
+
+function evaluatePayroll(input = {}) {
+  const cfg = normalizeConfig(input);
+  if (cfg.direction === 'netToGross') return calculateNetToGross(input.amountCents ?? cfg.amountCents, cfg);
+  return calculateGrossToNet(cfg.amountCents, cfg);
+}
+
+function formatMxn(cents) {
+  const sign = cents < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(cents)) / 100;
+  return sign + '$' + abs.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function sanitizeCsvCell(val) {
+  const str = String(val ?? '');
+  const escaped = /^[=+\-@\t\r]/.test(str) ? "'" + str : str;
+  if (/[",\n\r]/.test(escaped)) return '"' + escaped.replaceAll('"', '""') + '"';
+  return escaped;
+}
+
+function buildPayrollCsv(result, labels = {}) {
+  if (result.error) throw new RangeError(result.error);
+  const rows = [
+    [labels.colConcept || 'Concept', labels.colAmount || 'Amount (MXN)', labels.colNotes || 'Notes'],
+    [labels.gross || 'Gross Salary', (result.grossCents / 100).toFixed(2), `${result.config.period} (${result.config.taxYear})`],
+    [labels.isrGross || 'ISR before Subsidio', (result.isrGrossCents / 100).toFixed(2), `Tier ${result.isrTier.tier} (${(result.isrTier.rateBps / 100).toFixed(2)}%)`],
+    [labels.subsidio || 'Subsidio para el Empleo', (-result.subsidioAppliedCents / 100).toFixed(2), result.subsidioEligible ? 'Applied' : 'Above threshold'],
+    [labels.isrNet || 'ISR Retained', (result.isrNetCents / 100).toFixed(2), 'SAT Anexo 8 RMF'],
+    [labels.imssEymExc || 'IMSS E.yM. Excedente 3 UMA (0.40%)', (result.imss.eymExcedenteCents / 100).toFixed(2), `SBC ${(result.sbcDailyCents / 100).toFixed(2)}/day`],
+    [labels.imssEymDin || 'IMSS Prestaciones en Dinero (0.25%)', (result.imss.eymDineroCents / 100).toFixed(2), 'LSS'],
+    [labels.imssGmp || 'IMSS Gastos Medicos Pensionados (0.375%)', (result.imss.gmpCents / 100).toFixed(2), 'LSS'],
+    [labels.imssIv || 'IMSS Invalidez y Vida (0.625%)', (result.imss.ivCents / 100).toFixed(2), 'LSS'],
+    [labels.imssRcv || 'IMSS Cesantia y Vejez (1.125%)', (result.imss.rcvCents / 100).toFixed(2), 'LSS'],
+    [labels.imssTotal || 'Total IMSS Employee Quota', (result.imss.totalCents / 100).toFixed(2), result.isMinWageExempt ? 'Exempt Art. 36 LSS' : 'Cuota obrera'],
+    [labels.net || 'Net Pay', (result.netCents / 100).toFixed(2), `Effective rate ${result.effectiveTaxRatePct.toFixed(2)}%`]
+  ];
+  return '\uFEFF' + rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\r\n') + '\r\n';
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    LAW_META,
+    MAX_SALARY_CENTS,
+    PERIODS,
+    INTEGRATION_PRESETS,
+    YEAR_PARAMS,
+    parseUtcDateMs,
+    isLawReviewOverdue,
+    clampCents,
+    mxnToCents,
+    centsToMxn,
+    normalizeConfig,
+    buildPeriodIsrTable,
+    calculateGrossToNet,
+    calculateNetToGross,
+    evaluatePayroll,
+    formatMxn,
+    sanitizeCsvCell,
+    buildPayrollCsv
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'mx-isr-neto.language';
+const stateKey = 'mx-isr-neto.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  direction: 'grossToNet',
+  period: 'monthly',
+  taxYear: '2026',
+  zone: 'general',
+  amountCents: 1_500_000, // $15,000.00 MXN real sample
+  integrationBps: 10493,
+  exemptArt36: true
+});
+
+let state = loadState();
+let activeMobileTab = 'calc';
+let activeRightTab = 'breakdown';
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:mx-isr-neto:v002:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:mx-isr-neto:v002:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:mx-isr-neto:v002:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function periodLabelText(period, t) {
+  if (period === 'quincenal') return t.periodQuincenal;
+  if (period === 'semanal') return t.periodSemanal;
+  return t.periodMonthly;
+}
+
+function periodPillText(period, taxYear, t) {
+  const tpl = period === 'quincenal'
+    ? t.pillPeriodQuincenal
+    : period === 'semanal'
+      ? t.pillPeriodSemanal
+      : t.pillPeriodMonthly;
+  return tpl.replace('{year}', taxYear);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  el('printTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'mx-isr-neto', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:mx-isr-neto:v002:' + storageKey, choice);
+    else localStorage.removeItem('archive:mx-isr-neto:v002:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+async function copyTextWithFallback(text, okMsg, failMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(okMsg);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? okMsg : failMsg);
+  } catch {
+    showToast(failMsg);
+  }
+}
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const code = currentLang();
+    const t = messages[code];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    await copyTextWithFallback(summary, t.shareCopied, t.shareFailed);
+  };
+}
+
+function syncTabs() {
+  const isDesktop = window.matchMedia('(min-width: 920px)').matches;
+  for (const btn of document.querySelectorAll('[data-tab]')) {
+    btn.setAttribute('aria-selected', String(btn.dataset.tab === activeMobileTab));
+  }
+  for (const btn of document.querySelectorAll('[data-right-tab]')) {
+    btn.setAttribute('aria-selected', String(btn.dataset.rightTab === activeRightTab));
+  }
+  if (isDesktop) {
+    el('panelCalc').classList.add('is-active');
+    el('panelBreakdown').classList.toggle('is-active', activeRightTab === 'breakdown');
+    el('panelTable').classList.toggle('is-active', activeRightTab === 'table');
+  } else {
+    el('panelCalc').classList.toggle('is-active', activeMobileTab === 'calc');
+    el('panelBreakdown').classList.toggle('is-active', activeMobileTab === 'breakdown');
+    el('panelTable').classList.toggle('is-active', activeMobileTab === 'table');
+  }
+}
+
+function renderIsrTable(res, t) {
+  const tbody = el('isrTableBody');
+  const activeTier = res.isrTier.tier;
+  const rows = [];
+  for (const row of res.table) {
+    const tr = document.createElement('tr');
+    if (row.tier === activeTier) tr.className = 'is-active';
+    const c1 = document.createElement('td');
+    c1.textContent = String(row.tier);
+    const c2 = document.createElement('td');
+    c2.textContent = formatMxn(row.lower);
+    const c3 = document.createElement('td');
+    c3.textContent = row.upper === Infinity ? t.thUpward : formatMxn(row.upper);
+    const c4 = document.createElement('td');
+    c4.textContent = formatMxn(row.fixed);
+    const c5 = document.createElement('td');
+    c5.textContent = (row.rateBps / 100).toFixed(2) + '%';
+    tr.append(c1, c2, c3, c4, c5);
+    rows.push(tr);
+  }
+  tbody.replaceChildren(...rows);
+  el('tableSub').textContent = t.tableSub
+    .replace('{year}', res.config.taxYear)
+    .replace('{period}', periodLabelText(res.config.period, t));
+}
+
+let invalidAmount = null;
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluatePayroll(state);
+  state = res.config;
+
+  // Law review overdue yellow banner (R130)
+  el('lawReviewBanner').hidden = !isLawReviewOverdue(new Date());
+
+  // Button pressed states
+  for (const btn of document.querySelectorAll('[data-dir]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.dir === state.direction));
+  }
+  for (const btn of document.querySelectorAll('[data-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.year === state.taxYear));
+  }
+  for (const btn of document.querySelectorAll('[data-period]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.period === state.period));
+  }
+  for (const btn of document.querySelectorAll('[data-zone]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.zone === state.zone));
+  }
+
+  const yrParams = YEAR_PARAMS[state.taxYear];
+  el('zoneGeneralBtn').textContent = t.zoneGeneral.replace('{smg}', formatMxn(yrParams.smgDailyCents));
+  el('zoneZlfnBtn').textContent = t.zoneZlfn.replace('{smg}', formatMxn(yrParams.smgZlfnDailyCents));
+  el('factorSelect').value = String(state.integrationBps);
+  el('art36ToggleBtn').setAttribute('aria-pressed', String(state.exemptArt36));
+
+  el('amountLabel').textContent = state.direction === 'netToGross' ? t.amountLabelNet : t.amountLabelGross;
+  const amountInput = el('amountInput');
+  if (document.activeElement !== amountInput) {
+    amountInput.value = invalidAmount ?? centsToMxn(state.amountCents).toFixed(2);
+  }
+
+  const pillStr = periodPillText(state.period, state.taxYear, t);
+  el('statusPill').textContent = pillStr;
+  el('compactPeriodPill').textContent = pillStr;
+
+  const isReverse = state.direction === 'netToGross';
+  const mainLabel = isReverse ? t.heroNetToGross : t.heroGrossToNet;
+  const error = invalidAmount !== null ? 'amount' : res.error;
+  amountInput.setAttribute('aria-invalid', String(Boolean(error)));
+  el('amountError').hidden = !error;
+  for (const id of ['copySummary','exportCsvBtn','printBtn']) el(id).disabled = Boolean(error);
+  if (error) {
+    const message = error === 'cap'
+      ? t.capError.replace('{gross}', formatMxn(res.maxGrossCents)).replace('{net}', formatMxn(res.maxNetCents))
+      : error === 'gap' ? t.gapError : t.invalidAmount;
+    el('amountError').textContent = el('heroSub').textContent = message;
+    el('heroLabel').textContent = el('compactLabel').textContent = mainLabel;
+    for (const id of ['heroOutput','compactOutput','compactMeta','bdGrossVal','bdIsrVal','bdImssVal',
+      'bdNetVal','subsidioPill','imssFlagPill','tableSub']) el(id).textContent = '—';
+    for (const node of document.querySelectorAll('#panelBreakdown [id^="val"]')) node.textContent = '—';
+    for (const id of ['barNet','barIsr','barImss']) el(id).style.width = '0%';
+    el('isrTableBody').replaceChildren();
+    syncTabs();
+    return;
+  }
+  el('amountError').textContent = '';
+  const mainValue = formatMxn(isReverse ? res.grossCents : res.netCents);
+  el('heroLabel').textContent = mainLabel;
+  el('heroOutput').textContent = mainValue;
+  el('compactLabel').textContent = isReverse ? t.heroNetToGross : t.compactNetLabel;
+  el('compactOutput').textContent = mainValue;
+  el('compactMeta').textContent = t.compactMeta
+    .replace('{isr}', formatMxn(res.isrNetCents))
+    .replace('{imss}', formatMxn(res.imss.totalCents));
+
+  const rateStr = res.effectiveTaxRatePct.toFixed(1);
+  if (isReverse) {
+    el('heroSub').textContent = t.heroSubNet
+      .replace('{target}', formatMxn(res.targetNetCents ?? state.amountCents))
+      .replace('{ded}', formatMxn(res.totalDeductionsCents))
+      .replace('{rate}', rateStr);
+  } else {
+    el('heroSub').textContent = t.heroSubGross
+      .replace('{gross}', formatMxn(res.grossCents))
+      .replace('{ded}', formatMxn(res.totalDeductionsCents))
+      .replace('{rate}', rateStr);
+  }
+
+  // Proportional bar
+  const totalG = res.grossCents > 0 ? res.grossCents : 1;
+  const netPct = res.grossCents > 0 ? Math.max(0, (res.netCents / totalG) * 100) : 100;
+  const isrPct = res.grossCents > 0 ? (res.isrNetCents / totalG) * 100 : 0;
+  const imssPct = res.grossCents > 0 ? (res.imss.totalCents / totalG) * 100 : 0;
+  el('barNet').style.width = netPct.toFixed(2) + '%';
+  el('barIsr').style.width = isrPct.toFixed(2) + '%';
+  el('barImss').style.width = imssPct.toFixed(2) + '%';
+
+  el('bdGrossVal').textContent = formatMxn(res.grossCents);
+  el('bdIsrVal').textContent = formatMxn(res.isrNetCents);
+  el('bdImssVal').textContent = formatMxn(res.imss.totalCents);
+  el('bdNetVal').textContent = formatMxn(res.netCents);
+
+  // Badges
+  const subPill = el('subsidioPill');
+  if (res.subsidioEligible) {
+    subPill.textContent = t.subsidioBadgeApplied.replace('{sub}', formatMxn(res.subsidioAppliedCents));
+    subPill.classList.add('is-accent');
+  } else {
+    subPill.textContent = t.subsidioBadgeOver.replace('{cap}', formatMxn(yrParams.subsidioCapMonthlyCents));
+    subPill.classList.remove('is-accent');
+  }
+
+  const flagPill = el('imssFlagPill');
+  if (res.isMinWageExempt) {
+    flagPill.textContent = t.art36Badge;
+    flagPill.classList.add('is-accent');
+    flagPill.hidden = false;
+  } else if (res.sbcCapped) {
+    flagPill.textContent = t.sbcCapBadge.replace('{cap}', formatMxn(res.sbcCapDailyCents));
+    flagPill.classList.remove('is-accent');
+    flagPill.hidden = false;
+  } else {
+    flagPill.hidden = true;
+  }
+
+  // Detail key-values
+  el('valIsrTier').textContent = `#${res.isrTier.tier} (${(res.isrTier.rateBps / 100).toFixed(2)}%)`;
+  el('valLowerLimit').textContent = formatMxn(res.isrTier.lower);
+  el('valExcess').textContent = `${formatMxn(res.isrTier.excess)} → ${formatMxn(res.isrTier.marginalTax)}`;
+  el('valFixedQuota').textContent = formatMxn(res.isrTier.fixed);
+  el('valIsrGross').textContent = formatMxn(res.isrGrossCents);
+  el('valSubsidio').textContent = '−' + formatMxn(res.subsidioAppliedCents);
+  el('valIsrFinal').textContent = formatMxn(res.isrNetCents);
+
+  el('valSbcDaily').textContent = formatMxn(res.sbcDailyCents);
+  el('valEymExc').textContent = formatMxn(res.imss.eymExcedenteCents);
+  el('valEymDin').textContent = formatMxn(res.imss.eymDineroCents);
+  el('valGmp').textContent = formatMxn(res.imss.gmpCents);
+  el('valIv').textContent = formatMxn(res.imss.ivCents);
+  el('valRcv').textContent = formatMxn(res.imss.rcvCents);
+  el('valImssTotal').textContent = formatMxn(res.imss.totalCents);
+
+  renderIsrTable(res, t);
+  syncTabs();
+}
+
+// Event wiring
+for (const btn of document.querySelectorAll('[data-tab]')) {
+  btn.onclick = () => {
+    activeMobileTab = btn.dataset.tab;
+    syncTabs();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-right-tab]')) {
+  btn.onclick = () => {
+    activeRightTab = btn.dataset.rightTab;
+    syncTabs();
+  };
+}
+
+window.addEventListener('resize', syncTabs);
+
+for (const btn of document.querySelectorAll('[data-dir]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, direction: btn.dataset.dir });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-year]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, taxYear: btn.dataset.year });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-period]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, period: btn.dataset.period });
+    saveState();
+    render();
+  };
+}
+
+for (const btn of document.querySelectorAll('[data-zone]')) {
+  btn.onclick = () => {
+    state = normalizeConfig({ ...state, zone: btn.dataset.zone });
+    saveState();
+    render();
+  };
+}
+
+el('factorSelect').onchange = () => {
+  state = normalizeConfig({ ...state, integrationBps: Number(el('factorSelect').value) });
+  saveState();
+  render();
+};
+
+el('art36ToggleBtn').onclick = () => {
+  state = normalizeConfig({ ...state, exemptArt36: !state.exemptArt36 });
+  saveState();
+  render();
+};
+
+function updateAmountCents(nextCents) {
+  invalidAmount = null;
+  state = normalizeConfig({ ...state, amountCents: nextCents });
+  saveState();
+  render();
+}
+
+el('amountDown').onclick = () => updateAmountCents(Math.max(0, state.amountCents - 100_000));
+el('amountUp').onclick = () => updateAmountCents(state.amountCents + 100_000);
+
+el('amountInput').oninput = () => {
+  const raw = el('amountInput').value;
+  const valid = /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)(?:[.][0-9]{1,2})?$/.test(raw);
+  const n = valid ? Number(raw.replaceAll(',', '')) : NaN;
+  if (!Number.isFinite(n) || n > MAX_SALARY_CENTS / 100) {
+    invalidAmount = raw;
+    render();
+    return;
+  }
+  updateAmountCents(Math.round(n * 100));
+};
+
+el('amountInput').onblur = () => {
+  el('amountInput').value = invalidAmount ?? centsToMxn(state.amountCents).toFixed(2);
+};
+
+for (const btn of document.querySelectorAll('[data-preset]')) {
+  btn.onclick = () => updateAmountCents(mxnToCents(Number(btn.dataset.preset), 1_500_000));
+}
+
+el('copySummary').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluatePayroll(state);
+  const text = t.summaryTemplate
+    .replace('{year}', res.config.taxYear)
+    .replace('{period}', periodLabelText(res.config.period, t))
+    .replace('{gross}', formatMxn(res.grossCents))
+    .replace('{isrNet}', formatMxn(res.isrNetCents))
+    .replace('{sub}', formatMxn(res.subsidioAppliedCents))
+    .replace('{imss}', formatMxn(res.imss.totalCents))
+    .replace('{net}', formatMxn(res.netCents))
+    .replace('{rate}', res.effectiveTaxRatePct.toFixed(1));
+  await copyTextWithFallback(text, t.copied, t.copyFallback);
+};
+
+el('exportCsvBtn').onclick = () => {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluatePayroll(state);
+  const csv = buildPayrollCsv(res, {
+    gross: t.bdGross,
+    isrGross: t.rowIsrGross,
+    subsidio: t.rowSubsidio,
+    isrNet: t.rowIsrFinal,
+    imssEymExc: t.rowEymExc,
+    imssEymDin: t.rowEymDin,
+    imssGmp: t.rowGmp,
+    imssIv: t.rowIv,
+    imssRcv: t.rowRcv,
+    imssTotal: t.rowImssTotal,
+    net: t.bdNet
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', `mx-isr-neto-${res.config.taxYear}-${res.config.period}.csv`);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(t.csvExported);
+};
+
+el('printBtn').onclick = () => {
+  window.print();
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state, invalidAmount };
+  invalidAmount = null;
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  invalidAmount = lastUndoSnapshot.invalidAmount;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'mx-isr-neto-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
